@@ -1,0 +1,3389 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#050b1f" />
+<title>FAMILIADA — Studio TV Interaktywne</title>
+<style>
+  :root {
+    --bg: #050b1f;
+    --card: rgba(11, 20, 48, 0.88);
+    --card-solid: #0b1430;
+    --border: rgba(255, 255, 255, 0.14);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --gold: #f5c451;
+    --gold-dark: #b47d14;
+    --t1: #22a8ff;
+    --t1-dark: #0a4a99;
+    --t1-glow: rgba(34, 168, 255, 0.34);
+    --t2: #ff4d4d;
+    --t2-dark: #8f1111;
+    --t2-glow: rgba(255, 77, 77, 0.34);
+    --ok: #22d37b;
+    --bad: #ff4757;
+    --warn: #f59e0b;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body.in-game {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+
+  body.tv-large { font-size: 112%; }
+
+  /* Kolorowe tło studia TV */
+  .studio-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 12% 18%, var(--t1-glow), transparent 46%),
+      radial-gradient(circle at 88% 18%, var(--t2-glow), transparent 46%),
+      radial-gradient(circle at 50% 95%, rgba(245, 196, 81, 0.14), transparent 52%),
+      linear-gradient(160deg, #040817 0%, #091536 50%, #050a1c 100%);
+  }
+
+  .spotlights {
+    position: absolute;
+    inset: -30%;
+    background:
+      conic-gradient(from 15deg at 20% 0%, transparent 0deg, rgba(245,196,81,0.08) 18deg, transparent 36deg),
+      conic-gradient(from 315deg at 80% 0%, transparent 0deg, rgba(255,255,255,0.06) 16deg, transparent 32deg);
+    animation: spotSwing 16s ease-in-out infinite alternate;
+  }
+
+  @keyframes spotSwing {
+    0% { transform: rotate(-6deg) scale(1); }
+    100% { transform: rotate(6deg) scale(1.04); }
+  }
+
+  .bokeh {
+    position: absolute;
+    border-radius: 999px;
+    filter: blur(28px);
+    opacity: 0.25;
+    animation: bokehFloat 14s ease-in-out infinite alternate;
+  }
+  .b1 { width: 220px; height: 220px; background: var(--t1); left: 5%; top: 45%; }
+  .b2 { width: 240px; height: 240px; background: var(--t2); right: 4%; top: 38%; animation-delay: -4s; }
+  .b3 { width: 180px; height: 180px; background: var(--gold); left: 42%; bottom: 4%; animation-delay: -7s; }
+
+  @keyframes bokehFloat {
+    0% { transform: translateY(0) scale(1); }
+    100% { transform: translateY(-28px) scale(1.12); }
+  }
+
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    z-index: 90;
+    pointer-events: none;
+  }
+
+  .hidden { display: none !important; }
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  /* Diagnostyczny pasek błędów */
+  #diagBanner {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 9999;
+    background: #b91c1c;
+    color: #fff;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* Przyciski */
+  .btn {
+    border: 1px solid var(--border);
+    background: rgba(15, 27, 58, 0.92);
+    color: var(--text);
+    font-weight: 800;
+    border-radius: 12px;
+    padding: 9px 12px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    transition: transform 0.08s ease, filter 0.14s ease, border-color 0.14s ease;
+    touch-action: manipulation;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.96); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 10px; }
+  .btn-xs { padding: 4px 8px; font-size: 11px; border-radius: 8px; }
+  .btn-gold {
+    background: linear-gradient(135deg, #f9d46b, #e09f24);
+    color: #0b1222;
+    border-color: #fde68a;
+  }
+  .btn-ok {
+    background: linear-gradient(135deg, #34d399, #10b981);
+    color: #052e16;
+    border-color: #6ee7b7;
+  }
+  .btn-bad {
+    background: linear-gradient(135deg, #fb7185, #e11d48);
+    color: #fff;
+    border-color: #fda4af;
+  }
+  .btn-blue {
+    background: linear-gradient(135deg, #38bdf8, #2563eb);
+    color: #fff;
+    border-color: #93c5fd;
+  }
+  .btn-active {
+    border-color: var(--gold) !important;
+    background: rgba(245, 196, 81, 0.22) !important;
+    color: #fef3c7 !important;
+    box-shadow: 0 0 0 1px rgba(245, 196, 81, 0.45);
+  }
+
+  .btn-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    left: 50%;
+    top: 14px;
+    transform: translateX(-50%);
+    z-index: 120;
+    background: #0b1430;
+    color: #fff;
+    border: 2px solid var(--gold);
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 900;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    pointer-events: none;
+    max-width: 92vw;
+    text-align: center;
+  }
+
+  /* ======================== EKRAN 1: MENU (WIDOCZNY OD STARTU) ======================== */
+  #menuScreen {
+    position: relative;
+    z-index: 2;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 14px 14px 96px 14px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .menu-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 14px 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+  }
+
+  .logo-title {
+    margin: 0;
+    font-size: clamp(26px, 5vw, 42px);
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    background: linear-gradient(90deg, #67e8f9, var(--gold), #fb7185);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    line-height: 1.05;
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 12px 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+  }
+
+  .section-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 720px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .team-box {
+    background: rgba(4, 9, 24, 0.72);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .input-field {
+    width: 100%;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(2, 6, 20, 0.9);
+    color: #fff;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 14px;
+    font-weight: 700;
+    outline: none;
+    font-family: inherit;
+  }
+  .input-field:focus { border-color: var(--gold); }
+
+  .swatch-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .swatch {
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    border: 2px solid rgba(255,255,255,0.25);
+    cursor: pointer;
+    padding: 0;
+  }
+  .swatch.active { border: 3px solid #fff; transform: scale(1.14); }
+
+  /* Pasek kategorii przewijalny poziomo */
+  .chip-row {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+  }
+  .chip {
+    flex: 0 0 auto;
+    border: 1px solid var(--border);
+    background: rgba(4, 9, 24, 0.85);
+    color: #e2e8f0;
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .chip.active {
+    background: rgba(245, 196, 81, 0.24);
+    border-color: var(--gold);
+    color: #fef3c7;
+  }
+
+  .mode-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  @media (max-width: 720px) { .mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .menu-sticky-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 25;
+    background: rgba(5, 11, 31, 0.96);
+    border-top: 1px solid rgba(245, 196, 81, 0.4);
+    padding: 10px 14px max(10px, env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    backdrop-filter: blur(8px);
+  }
+  .menu-sticky-bar .btn-start {
+    width: 100%;
+    max-width: 680px;
+    padding: 13px 18px;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+  }
+
+  /* ======================== EKRAN 2: GRA (100dvh) ======================== */
+  #gameScreen {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: max(6px, env(safe-area-inset-top)) 8px max(6px, env(safe-area-inset-bottom)) 8px;
+  }
+
+  .game-topbar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(6, 13, 36, 0.92);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 6px 10px;
+  }
+
+  .score-strip {
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .team-score-card {
+    background: rgba(6, 13, 36, 0.9);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+  .team-score-card.active-turn { box-shadow: 0 0 18px rgba(245, 196, 81, 0.35); border-color: var(--gold) !important; }
+  .team-score-num { font-size: clamp(22px, 4vw, 34px); font-weight: 900; line-height: 1; }
+  .progress-track { height: 5px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; margin-top: 3px; }
+  .progress-fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+
+  /* Zegar LED */
+  .led-clock {
+    background: #02050d;
+    border: 2px solid var(--gold);
+    border-radius: 14px;
+    padding: 4px 12px;
+    text-align: center;
+    min-width: 96px;
+    box-shadow: 0 0 16px rgba(245, 196, 81, 0.25);
+  }
+  .led-clock-num {
+    font-size: clamp(24px, 4.4vw, 38px);
+    font-weight: 900;
+    line-height: 1;
+    color: var(--gold);
+    letter-spacing: 0.04em;
+  }
+  .led-clock.danger { border-color: var(--bad); animation: clockPulse 0.6s infinite alternate; }
+  .led-clock.danger .led-clock-num { color: #ff6b81; }
+  @keyframes clockPulse {
+    from { box-shadow: 0 0 10px rgba(255, 71, 87, 0.45); }
+    to { box-shadow: 0 0 26px rgba(255, 71, 87, 0.95); }
+  }
+  .clock-bar { height: 4px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; margin-top: 3px; }
+  .clock-bar-fill { height: 100%; background: var(--gold); transition: width 0.1s linear; }
+
+  .question-banner {
+    flex-shrink: 0;
+    background: linear-gradient(135deg, rgba(14, 28, 70, 0.95), rgba(8, 17, 46, 0.95));
+    border: 1px solid rgba(245, 196, 81, 0.45);
+    border-radius: 14px;
+    padding: 8px 12px;
+    text-align: center;
+    font-size: clamp(14px, 2.5vw, 21px);
+    font-weight: 900;
+    line-height: 1.25;
+  }
+
+  /* Tablica LED 3D */
+  .board-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: relative;
+  }
+
+  .board-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    gap: 7px;
+    perspective: 900px;
+  }
+  body.orient-portrait .board-grid { grid-template-columns: 1fr; }
+
+  .tile {
+    position: relative;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #0b225c 0%, #07143b 100%);
+    border: 2px solid #2b4c9e;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    overflow: hidden;
+    transition: transform 0.35s ease, background 0.25s ease, border-color 0.25s ease;
+    transform-style: preserve-3d;
+  }
+  .tile.revealed {
+    background: linear-gradient(180deg, #163a8a 0%, #0d2357 100%);
+    border-color: var(--gold);
+    animation: tileFlip 0.4s ease;
+  }
+  @keyframes tileFlip {
+    0% { transform: rotateX(75deg); }
+    100% { transform: rotateX(0deg); }
+  }
+  .tile-rank {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: rgba(245, 196, 81, 0.2);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .tile-text {
+    flex: 1;
+    padding: 0 10px;
+    font-weight: 900;
+    font-size: clamp(13px, 2.2vw, 19px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tile-pts {
+    font-size: clamp(15px, 2.5vw, 22px);
+    font-weight: 900;
+    color: var(--gold);
+    background: rgba(0, 0, 0, 0.4);
+    border-radius: 8px;
+    padding: 3px 9px;
+    flex-shrink: 0;
+  }
+
+  .status-row {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .strikes { display: flex; gap: 6px; align-items: center; }
+  .strike-box {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 2px solid rgba(255,255,255,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 15px;
+    color: rgba(255,255,255,0.22);
+    background: rgba(0,0,0,0.35);
+  }
+  .strike-box.hit {
+    background: var(--bad);
+    border-color: #fecdd3;
+    color: #fff;
+    box-shadow: 0 0 12px rgba(255,71,87,0.7);
+  }
+
+  .steal-banner {
+    background: linear-gradient(90deg, rgba(225,29,72,0.92), rgba(245,158,11,0.92));
+    color: #fff;
+    font-weight: 900;
+    font-size: 12px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    text-align: center;
+    animation: clockPulse 0.7s infinite alternate;
+  }
+
+  .controls-bar {
+    flex-shrink: 0;
+    background: rgba(6, 13, 36, 0.94);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .answer-row { display: flex; gap: 6px; align-items: center; }
+  body.role-tv .hide-on-tv { display: none !important; }
+
+  /* ======================== POJEDYNEK „BECZKA” (NAKŁADKA) ======================== */
+  .overlay-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(4, 9, 26, 0.76);
+    backdrop-filter: blur(4px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .faceoff-card {
+    width: 100%;
+    max-width: 900px;
+    max-height: 94dvh;
+    overflow-y: auto;
+    background: rgba(8, 17, 44, 0.94);
+    border: 2px solid var(--gold);
+    border-radius: 22px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+  }
+
+  .buzzer-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .mushroom-btn {
+    border: 3px solid rgba(255,255,255,0.45);
+    border-radius: 24px;
+    padding: clamp(14px, 3vh, 22px) 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    color: #fff;
+    font-weight: 900;
+    font-size: clamp(16px, 3vw, 24px);
+    box-shadow: 0 10px 0 rgba(0,0,0,0.45), inset 0 6px 14px rgba(255,255,255,0.28);
+    transition: transform 0.06s ease, box-shadow 0.18s ease, opacity 0.2s ease, filter 0.2s ease, border-color 0.2s ease;
+    touch-action: manipulation;
+    user-select: none;
+  }
+  .mushroom-btn:active {
+    transform: translateY(6px);
+    box-shadow: 0 4px 0 rgba(0,0,0,0.45), inset 0 4px 10px rgba(255,255,255,0.22);
+  }
+  .mushroom-cap {
+    width: clamp(56px, 9vw, 84px);
+    height: clamp(32px, 5vw, 48px);
+    border-radius: 999px 999px 20px 20px;
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.65), transparent 55%), rgba(255,255,255,0.2);
+    border: 2px solid rgba(255,255,255,0.65);
+  }
+
+  /* Stany grzybków (bez zmiany rozmiaru — zero skakania układu!) */
+  #foBuzzerStage.buzzers-locked .mushroom-btn {
+    opacity: 0.5;
+    filter: grayscale(0.32);
+    cursor: not-allowed;
+    box-shadow: 0 8px 0 rgba(0,0,0,0.42), inset 0 4px 10px rgba(255,255,255,0.16);
+  }
+  #foBuzzerStage.buzzers-locked .mushroom-btn:active { transform: none; }
+  #foBuzzerStage.buzzers-ready .mushroom-btn {
+    opacity: 0.92;
+    filter: none;
+    border-color: rgba(255,255,255,0.7);
+  }
+  #foBuzzerStage.buzzers-live .mushroom-btn {
+    opacity: 1;
+    filter: none;
+    border-color: #fde68a;
+    animation: buzzerPulse 0.75s infinite alternate;
+  }
+  @keyframes buzzerPulse {
+    from {
+      box-shadow: 0 10px 0 rgba(0,0,0,0.45), 0 0 14px rgba(245, 196, 81, 0.45), inset 0 6px 14px rgba(255,255,255,0.28);
+    }
+    to {
+      box-shadow: 0 10px 0 rgba(0,0,0,0.45), 0 0 34px rgba(245, 196, 81, 0.95), inset 0 6px 20px rgba(255,255,255,0.45);
+    }
+  }
+
+  #foReadStage {
+    text-align: center;
+    padding: 4px 0;
+    min-height: 84px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .big-countdown {
+    font-size: clamp(38px, 8.5vw, 68px);
+    font-weight: 900;
+    text-align: center;
+    color: var(--gold);
+    line-height: 1;
+    height: 1.08em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-shadow: 0 0 28px rgba(245, 196, 81, 0.7);
+  }
+  @keyframes goPop {
+    0% { transform: scale(0.75); }
+    70% { transform: scale(1.12); }
+    100% { transform: scale(1); }
+  }
+  .big-countdown.countdown-go {
+    color: #34d399;
+    font-size: clamp(32px, 7.2vw, 56px);
+    text-shadow: 0 0 28px rgba(52, 211, 153, 0.9);
+    animation: goPop 0.28s ease-out;
+  }
+
+  .class-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .class-table th, .class-table td {
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    padding: 6px 8px;
+    text-align: left;
+  }
+  .class-table th { color: var(--gold); font-size: 11px; text-transform: uppercase; }
+
+  /* ======================== FINAŁ (100dvh) ======================== */
+  #finaleScreen {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom)) 10px;
+  }
+
+  .fin-table-wrap {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    background: rgba(6, 13, 36, 0.9);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 8px;
+  }
+
+  .fin-grid-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: clamp(11px, 1.8vw, 14px);
+  }
+  .fin-grid-table th, .fin-grid-table td {
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    padding: 6px 6px;
+    text-align: left;
+    vertical-align: middle;
+  }
+  .fin-grid-table th { color: var(--gold); font-size: 11px; text-transform: uppercase; }
+  .badge-top1 {
+    display: inline-block;
+    background: var(--gold);
+    color: #0b1222;
+    font-weight: 900;
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    margin-left: 4px;
+  }
+
+  /* ======================== MODALE ======================== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    background: rgba(2, 6, 20, 0.82);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  .modal-card {
+    width: 100%;
+    max-width: 720px;
+    max-height: 92dvh;
+    overflow-y: auto;
+    background: var(--card-solid);
+    border: 2px solid rgba(245, 196, 81, 0.65);
+    border-radius: 20px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .info-box {
+    background: rgba(4, 9, 24, 0.8);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 12px;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: #cbd5e1;
+  }
+  .tv-card {
+    border-radius: 16px;
+    padding: 12px;
+  }
+
+  /* Pilot - tajna lista odpowiedzi */
+  #pilotAnswersBox {
+    background: rgba(245, 196, 81, 0.08);
+    border: 1px dashed rgba(245, 196, 81, 0.55);
+    border-radius: 10px;
+    padding: 6px 8px;
+    font-size: 11px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  body:not(.role-pilot) #pilotAnswersBox { display: none !important; }
+
+  /* Soundboard pasek */
+  .soundboard-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+  }
+
+  /* Nakładka efektów wizualnych TV (brawa, werble, fanfary, błąd X) */
+  #fxBanner {
+    position: fixed;
+    left: 50%;
+    top: 18%;
+    transform: translateX(-50%) scale(0.85);
+    z-index: 95;
+    padding: 14px 32px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(11,20,48,0.96), rgba(30,58,138,0.96));
+    border: 3px solid var(--gold);
+    color: #fff;
+    font-size: clamp(22px, 4.5vw, 46px);
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.65), 0 0 36px rgba(245,196,81,0.55);
+    pointer-events: none;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.25s cubic-bezier(.2,.9,.3,1.2);
+  }
+  #fxBanner.show {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+  #fxBanner.fx-bad {
+    border-color: var(--bad);
+    background: linear-gradient(135deg, rgba(127,29,29,0.96), rgba(225,29,72,0.92));
+    box-shadow: 0 18px 50px rgba(0,0,0,0.65), 0 0 40px rgba(255,71,87,0.75);
+  }
+
+  /* Czerwony błysk i lekkie drgnięcie przy błędzie X */
+  @keyframes screenShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+  .shake-now { animation: screenShake 0.36s ease; }
+
+  #fxFlash {
+    position: fixed;
+    inset: 0;
+    z-index: 88;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+  }
+  #fxFlash.flash-red { background: rgba(255, 71, 87, 0.28); opacity: 1; }
+  #fxFlash.flash-gold { background: rgba(245, 196, 81, 0.22); opacity: 1; }
+
+  /* Wskaźnik „Podawanie odpowiedzi…” na czystym ekranie TV (bez pokazywania liter) */
+  #tvTypingBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(34, 168, 255, 0.2);
+    border: 1px solid rgba(56, 189, 248, 0.7);
+    color: #bae6fd;
+    font-size: 12px;
+    font-weight: 800;
+    animation: clockPulse 0.8s infinite alternate;
+  }
+  body:not(.role-tv) #tvTypingBadge { display: none !important; }
+
+  /* W widoku TV ukrywamy wszystkie kontrolki wpisywania i soundboardu, zostawiamy przyciski dźwięku/pełnego ekranu */
+  #tvFloatingBar {
+    position: fixed;
+    right: 10px;
+    bottom: 10px;
+    z-index: 60;
+    display: flex;
+    gap: 6px;
+  }
+  body:not(.role-tv) #tvFloatingBar { display: none !important; }
+
+  #tvLobbyOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    gap: 14px;
+    background: radial-gradient(circle at 50% 45%, rgba(245,196,81,0.14), rgba(4,8,23,0.92) 68%);
+  }
+  body:not(.role-tv) #tvLobbyOverlay { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="studio-bg">
+    <div class="spotlights"></div>
+    <div class="bokeh b1"></div>
+    <div class="bokeh b2"></div>
+    <div class="bokeh b3"></div>
+  </div>
+  <canvas id="confettiCanvas"></canvas>
+  <div id="fxFlash"></div>
+  <div id="fxBanner"></div>
+
+  <div id="tvFloatingBar">
+    <button id="btnTvUnlockAudio" type="button" class="btn btn-gold btn-xs">🔊 Włącz dźwięk na TV</button>
+    <button id="btnTvFsFloat" type="button" class="btn btn-xs">⛶ Pełny ekran TV</button>
+  </div>
+
+  <div id="tvLobbyOverlay" class="hidden">
+    <h1 class="logo-title" style="font-size:clamp(42px,8vw,86px);">FAMILIADA</h1>
+    <div style="font-size:clamp(16px,2.5vw,26px);font-weight:900;color:#fde68a;" id="tvLobbyTeams">Niebiescy vs Czerwoni</div>
+    <div style="font-size:clamp(13px,1.8vw,18px);color:#cbd5e1;font-weight:700;">Oczekiwanie na rozpoczęcie rundy z pilota…</div>
+  </div>
+
+  <div id="diagBanner" class="hidden">
+    <span id="diagText">Błąd</span>
+    <button id="diagClose" type="button" class="btn btn-xs">✕</button>
+  </div>
+  <div id="toast" class="hidden"></div>
+
+  <!-- ===================================================================== -->
+  <!-- EKRAN 1: MENU GŁÓWNE (WIDOCZNE NATYCHMIAST)                           -->
+  <!-- ===================================================================== -->
+  <main id="menuScreen">
+    <header class="menu-header">
+      <div>
+        <h1 class="logo-title">FAMILIADA</h1>
+        <div style="font-size:12px;color:var(--muted);font-weight:700;margin-top:2px;">
+          Studio TV Interaktywne • 12 kategorii • Beczka 3D • Finał TOP #1
+          <span id="menuModeChip" style="color:#fde68a;margin-left:6px;">• Tryb widoku: Normalny</span>
+        </div>
+      </div>
+      <div class="btn-group">
+        <button id="btnOpenTvModalMenu" type="button" class="btn btn-gold btn-sm">📺 Gra na telewizorze</button>
+        <button id="btnOpenCustomModal" type="button" class="btn btn-sm">✏️ Własne pytania</button>
+        <button id="btnMenuFullscreen" type="button" class="btn btn-sm">⛶ Pełny ekran</button>
+      </div>
+    </header>
+
+    <!-- 1. Drużyny i kolory -->
+    <section class="panel">
+      <div class="section-label">
+        <span>1. Drużyny i kolory studia</span>
+        <button id="btnKidsQuick" type="button" class="btn btn-ok btn-xs">👶 Tryb łatwy / Dla dzieci</button>
+      </div>
+      <div class="grid-2">
+        <div class="team-box" id="menuBoxT1">
+          <input id="team1Name" type="text" class="input-field" value="Niebiescy" maxlength="18" placeholder="Nazwa drużyny 1" />
+          <div id="paletteT1" class="swatch-row"></div>
+        </div>
+        <div class="team-box" id="menuBoxT2">
+          <input id="team2Name" type="text" class="input-field" value="Czerwoni" maxlength="18" placeholder="Nazwa drużyny 2" />
+          <div id="paletteT2" class="swatch-row"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Kategorie pytań -->
+    <section class="panel">
+      <div class="section-label">
+        <span>2. Kategorie pytań</span>
+        <span id="poolCountLabel" style="color:var(--muted);font-weight:700;">—</span>
+      </div>
+      <div id="auditBadge" style="font-size:11px;font-weight:800;color:#86efac;margin-bottom:8px;">✓ Baza pytań gotowa</div>
+      <div id="categoryChips" class="chip-row"></div>
+    </section>
+
+    <!-- 3. Tryb gry -->
+    <section class="panel">
+      <div class="section-label"><span>3. Tryb gry</span></div>
+      <div id="modeButtons" class="mode-grid">
+        <button type="button" class="btn btn-sm mode-btn btn-active" data-mode="race200">🏁 Do 200 pkt</button>
+        <button type="button" class="btn btn-sm mode-btn" data-mode="race300">🏁 Do 300 pkt</button>
+        <button type="button" class="btn btn-sm mode-btn" data-mode="race400">🏁 Do 400 pkt</button>
+        <button type="button" class="btn btn-sm mode-btn" data-mode="race600">🏁 Do 600 pkt</button>
+        <button type="button" class="btn btn-sm mode-btn" data-mode="rounds3">🎯 3 rundy</button>
+        <button type="button" class="btn btn-sm mode-btn" data-mode="rounds5">🎯 5 rund</button>
+        <button type="button" class="btn btn-sm mode-btn" data-mode="endless">♾️ Bez limitu</button>
+        <button type="button" class="btn btn-sm mode-btn" data-mode="finaleOnly">🏆 Tylko Finał</button>
+      </div>
+    </section>
+
+    <!-- 4. Czasy, orientacja, bonusy -->
+    <section class="panel">
+      <div class="section-label"><span>4. Czasy, orientacja i opcje studia</span></div>
+      <div class="grid-4" style="margin-bottom:10px;">
+        <div>
+          <div style="font-size:11px;color:var(--muted);font-weight:800;margin-bottom:4px;">Zapoznanie z pytaniem</div>
+          <div class="btn-group" id="readTimeBtns">
+            <button type="button" class="btn btn-xs rt-btn" data-val="0">0s</button>
+            <button type="button" class="btn btn-xs rt-btn" data-val="5">5s</button>
+            <button type="button" class="btn btn-xs rt-btn btn-active" data-val="10">10s</button>
+            <button type="button" class="btn btn-xs rt-btn" data-val="15">15s</button>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--muted);font-weight:800;margin-bottom:4px;">Czas w rundzie głównej</div>
+          <div class="btn-group" id="ansTimeBtns">
+            <button type="button" class="btn btn-xs at-btn" data-val="5">5s</button>
+            <button type="button" class="btn btn-xs at-btn btn-active" data-val="10">10s</button>
+            <button type="button" class="btn btn-xs at-btn" data-val="15">15s</button>
+            <button type="button" class="btn btn-xs at-btn" data-val="0">∞</button>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--muted);font-weight:800;margin-bottom:4px;">Orientacja ekranu</div>
+          <div class="btn-group">
+            <button type="button" class="btn btn-xs orient-btn btn-active" data-orient="auto">Auto</button>
+            <button type="button" class="btn btn-xs orient-btn" data-orient="landscape">TV 16:9</button>
+            <button type="button" class="btn btn-xs orient-btn" data-orient="portrait">Pion</button>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--muted);font-weight:800;margin-bottom:4px;">Widok i dźwięk</div>
+          <div class="btn-group">
+            <button id="btnTvLargeToggle" type="button" class="btn btn-xs">🔤 Duży tekst TV</button>
+            <button id="btnSoundToggleMenu" type="button" class="btn btn-xs btn-active">🔊 Dźwięk</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-group" style="font-size:12px;">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input id="chkAutoRevealFaceoff" type="checkbox" /> Automatycznie odsłoń całą tablicę po pojedynku
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input id="chkGoldenAnswer" type="checkbox" checked /> ✨ Złote Hasło (+50 pkt)
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input id="chkAutoSfxTv" type="checkbox" checked /> 🔊 Auto-brawa i efekty TV
+        </label>
+        <button id="btnOpenVoiceModalMenu" type="button" class="btn btn-xs">🎙️ Ustawienia mikrofonu</button>
+      </div>
+      <div class="soundboard-row" style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.1);">
+        <span style="font-size:11px;font-weight:900;color:var(--gold);margin-right:4px;">🎛️ Soundboard TV:</span>
+        <button type="button" class="btn btn-xs sfx-btn" data-sfx="applause">👏 Brawa</button>
+        <button type="button" class="btn btn-xs sfx-btn" data-sfx="drum">🥁 Werble</button>
+        <button type="button" class="btn btn-xs sfx-btn" data-sfx="fanfare">📯 Fanfary</button>
+        <button type="button" class="btn btn-xs sfx-btn" data-sfx="sad">🎺 Porażka</button>
+        <button type="button" class="btn btn-xs sfx-btn" data-sfx="laugh">🤣 Śmiech</button>
+        <button type="button" class="btn btn-xs sfx-btn" data-sfx="ding">🔔 Ding</button>
+        <button type="button" class="btn btn-xs sfx-btn" data-sfx="strike">❌ X</button>
+        <button type="button" class="btn btn-xs sfx-btn" data-sfx="confetti">🎉 Konfetti</button>
+      </div>
+    </section>
+
+    <div class="menu-sticky-bar">
+      <button id="btnStartGame" type="button" class="btn btn-gold btn-start">▶ ROZPOCZNIJ GRĘ</button>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- EKRAN 2: RUNDA GŁÓWNA (100dvh)                                        -->
+  <!-- ===================================================================== -->
+  <section id="gameScreen" class="hidden">
+    <div class="game-topbar">
+      <div class="btn-group">
+        <button id="btnBackToMenu" type="button" class="btn btn-xs">← Menu</button>
+        <span id="roundLabel" style="font-size:12px;font-weight:900;color:var(--gold);">Runda 1 • 1×</span>
+        <span id="poolBadge" style="font-size:12px;font-weight:900;background:rgba(245,196,81,0.18);border:1px solid var(--gold);padding:2px 8px;border-radius:999px;">Pula: 0</span>
+        <span id="comboBadge" class="hidden" style="font-size:11px;font-weight:900;color:#86efac;">🔥 Seria x2</span>
+      </div>
+      <div class="btn-group hide-on-tv">
+        <button id="btnOpenVoiceModalGame" type="button" class="btn btn-xs">🎙️</button>
+        <button id="btnOpenTvModalGame" type="button" class="btn btn-gold btn-xs">📺 TV</button>
+        <button id="btnStartFinaleNow" type="button" class="btn btn-xs">🏆 Finał</button>
+        <button id="btnSoundToggleGame" type="button" class="btn btn-xs">🔊</button>
+      </div>
+    </div>
+
+    <div class="score-strip">
+      <div class="team-score-card" id="scoreCardT1">
+        <div style="min-width:0;flex:1;">
+          <div id="hudNameT1" style="font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Niebiescy</div>
+          <div class="progress-track"><div id="progT1" class="progress-fill" style="width:0%;background:var(--t1);"></div></div>
+        </div>
+        <div id="hudScoreT1" class="team-score-num tabular">0</div>
+      </div>
+
+      <div class="led-clock" id="mainClock">
+        <div id="mainClockNum" class="led-clock-num tabular">10.0</div>
+        <div class="clock-bar"><div id="mainClockBar" class="clock-bar-fill" style="width:100%;"></div></div>
+      </div>
+
+      <div class="team-score-card" id="scoreCardT2">
+        <div id="hudScoreT2" class="team-score-num tabular">0</div>
+        <div style="min-width:0;flex:1;text-align:right;">
+          <div id="hudNameT2" style="font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Czerwoni</div>
+          <div class="progress-track"><div id="progT2" class="progress-fill" style="width:0%;background:var(--t2);"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="questionText" class="question-banner">—</div>
+
+    <div class="board-wrap">
+      <div id="boardGrid" class="board-grid"></div>
+
+      <div class="status-row">
+        <div class="strikes" id="strikesBox">
+          <div class="strike-box" id="sx1">X</div>
+          <div class="strike-box" id="sx2">X</div>
+          <div class="strike-box" id="sx3">X</div>
+        </div>
+        <div id="stealBanner" class="steal-banner hidden">🚨 PRZEJĘCIE! • 🎯 1/1 SZANSA PRZEJĘCIA</div>
+        <div id="tvTypingBadge" class="hidden">⌨️ Podawanie odpowiedzi…</div>
+        <div id="turnBadge" style="font-size:12px;font-weight:900;color:#fde68a;">Kolej: —</div>
+      </div>
+    </div>
+
+    <!-- Sekretny pasek dla Pilota prowadzącego -->
+    <div id="pilotAnswersBox"></div>
+
+    <div class="controls-bar hide-on-tv">
+      <div class="answer-row">
+        <input id="answerInput" type="text" class="input-field" placeholder="Wpisz odpowiedź (lub użyj mikrofonu)..." autocomplete="off" />
+        <button id="btnSubmitAnswer" type="button" class="btn btn-ok">Zatwierdź</button>
+        <button id="btnMicPtt" type="button" class="btn btn-blue btn-sm">🎙️</button>
+      </div>
+      <div class="soundboard-row">
+        <button id="btnManualAccept" type="button" class="btn btn-ok btn-xs hidden">✓ Uznaj ręcznie?</button>
+        <button id="btnUndoSteal" type="button" class="btn btn-gold btn-xs hidden">↩️ Cofnij / Uznaj ręcznie</button>
+        <button id="btnHintLetter" type="button" class="btn btn-xs">💡 Podpowiedź</button>
+        <button id="btnToken2x" type="button" class="btn btn-gold btn-xs">2× Żeton</button>
+        <button id="btnPauseClock" type="button" class="btn btn-xs">⏸ Pauza</button>
+        <button id="btnForceStrike" type="button" class="btn btn-bad btn-xs">✗ Błąd</button>
+        <button id="btnRevealAll" type="button" class="btn btn-xs">👁️ Odsłoń wszystko</button>
+        <button id="btnNextRound" type="button" class="btn btn-blue btn-xs">Następne pytanie →</button>
+        <button type="button" class="btn btn-xs sfx-btn" data-sfx="applause" title="Aplauz / Brawa">👏</button>
+        <button type="button" class="btn btn-xs sfx-btn" data-sfx="drum" title="Werble">🥁</button>
+        <button type="button" class="btn btn-xs sfx-btn" data-sfx="fanfare" title="Fanfary">📯</button>
+        <button type="button" class="btn btn-xs sfx-btn" data-sfx="sad" title="Porażka">🎺</button>
+        <button type="button" class="btn btn-xs sfx-btn" data-sfx="laugh" title="Śmiech publiki">🤣</button>
+        <button type="button" class="btn btn-xs sfx-btn" data-sfx="ding" title="Dzwonek">🔔</button>
+        <button type="button" class="btn btn-xs sfx-btn" data-sfx="strike" title="Brzęczyk X">❌</button>
+        <button type="button" class="btn btn-xs sfx-btn" data-sfx="confetti" title="Konfetti">🎉</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- NAKŁADKA: POJEDYNEK „BECZKA” (BUZZER 3D + 5.0s + KLASYFIKACJA)        -->
+  <!-- ===================================================================== -->
+  <div id="faceoffOverlay" class="overlay-layer hidden">
+    <div class="faceoff-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <span id="foPhaseTitle" style="font-size:13px;font-weight:900;color:var(--gold);text-transform:uppercase;">Pojedynek o pierwszą odpowiedź</span>
+        <div class="btn-group hide-on-tv">
+          <button id="btnFoPause" type="button" class="btn btn-xs">⏸ Pauza</button>
+          <button id="btnFoSkip" type="button" class="btn btn-xs">Pomiń →</button>
+        </div>
+      </div>
+
+      <div id="foQuestion" class="question-banner">—</div>
+
+      <!-- Faza 1: Zapoznanie + 3-2-1 + START! (zawsze widoczne razem z grzybkami) -->
+      <div id="foReadStage">
+        <div id="foReadLabel" style="font-size:13px;color:var(--muted);font-weight:800;">Zapoznajcie się z pytaniem…</div>
+        <div id="foCountdownNum" class="big-countdown tabular">10</div>
+      </div>
+
+      <!-- Faza 2: Grzybki 3D (ciągle widoczne od zapoznania przez 3-2-1 aż do uderzenia) -->
+      <div id="foBuzzerStage" class="buzzers-locked">
+        <div id="foBuzzerHint" style="text-align:center;font-size:12px;color:#fde68a;font-weight:800;margin-bottom:8px;min-height:18px;">
+          Po zakończeniu czasu zapoznania rozpocznie się odliczanie 3-2-1
+        </div>
+        <div class="buzzer-split">
+          <button id="btnBuzzerT1" type="button" class="mushroom-btn">
+            <div class="mushroom-cap"></div>
+            <span id="buzNameT1">Niebiescy</span>
+            <span id="buzMsT1" style="font-size:12px;opacity:0.9;">Czekaj na 3-2-1</span>
+          </button>
+          <button id="btnBuzzerT2" type="button" class="mushroom-btn">
+            <div class="mushroom-cap"></div>
+            <span id="buzNameT2">Czerwoni</span>
+            <span id="buzMsT2" style="font-size:12px;opacity:0.9;">Czekaj na 3-2-1</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Faza 3: Odpowiedź w 5.0s LED -->
+      <div id="foAnswerStage" class="hidden" style="display:flex;flex-direction:column;gap:8px;align-items:center;">
+        <div id="foAnsTurnText" style="font-size:15px;font-weight:900;color:#fff;text-align:center;">Odpowiada drużyna</div>
+        <div class="led-clock" id="foClock">
+          <div id="foClockNum" class="led-clock-num tabular">5.0</div>
+          <div class="clock-bar"><div id="foClockBar" class="clock-bar-fill" style="width:100%;"></div></div>
+        </div>
+        <div class="answer-row hide-on-tv" style="width:100%;max-width:560px;">
+          <input id="foAnswerInput" type="text" class="input-field" placeholder="Szybka odpowiedź (5s)..." autocomplete="off" />
+          <button id="btnFoSubmit" type="button" class="btn btn-ok">Zatwierdź</button>
+          <button id="btnFoMiss" type="button" class="btn btn-bad btn-sm">✗ Pudło</button>
+        </div>
+      </div>
+
+      <!-- Faza 4: Podwójne pudło -->
+      <div id="foRetryStage" class="hidden" style="text-align:center;display:flex;flex-direction:column;gap:8px;">
+        <div style="font-weight:900;color:#fda4af;">Obie drużyny spudłowały! Co robimy?</div>
+        <div class="btn-group hide-on-tv" style="justify-content:center;">
+          <button id="btnFoRetryBuzzer" type="button" class="btn btn-gold">🔄 Powtórz Buzzer 3-2-1</button>
+          <button id="btnFoGiveT1" type="button" class="btn btn-blue">Oddaj grę: T1</button>
+          <button id="btnFoGiveT2" type="button" class="btn btn-bad">Oddaj grę: T2</button>
+        </div>
+      </div>
+
+      <!-- Faza 5: KLASYFIKACJA I DECYZJA -->
+      <div id="foDecisionStage" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+        <div id="foWinnerLine" style="font-size:16px;font-weight:900;text-align:center;color:var(--gold);">—</div>
+        <table class="class-table">
+          <thead><tr><th>Drużyna</th><th>Odpowiedź</th><th>Pozycja</th><th>Pkt</th><th>Reakcja</th></tr></thead>
+          <tbody id="foClassTbody"></tbody>
+        </table>
+        <div class="hide-on-tv" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span style="font-size:11px;font-weight:800;color:var(--muted);">Pełna siatka pozycji tablicy</span>
+          <button id="btnFoToggleBoard" type="button" class="btn btn-xs">👁️ Pokaż wszystkie odpowiedzi</button>
+        </div>
+        <div id="foMiniBoard" class="grid-2" style="gap:5px;font-size:12px;"></div>
+        <div class="buzzer-split hide-on-tv">
+          <button id="btnFoPlay" type="button" class="btn btn-ok" style="padding:12px;">✅ Przejmujemy rundę (gramy!)</button>
+          <button id="btnFoPass" type="button" class="btn btn-gold" style="padding:12px;">🤝 Oddajemy przeciwnikom</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- EKRAN 3: FINAŁ (SZYBKIE PIENIĄDZE DO 200 PKT — 100dvh)                -->
+  <!-- ===================================================================== -->
+  <section id="finaleScreen" class="hidden">
+    <div class="game-topbar">
+      <div class="btn-group">
+        <button id="btnFinBackMenu" type="button" class="btn btn-xs hide-on-tv">← Menu</button>
+        <span style="font-size:13px;font-weight:900;color:var(--gold);">🏆 FINAŁ — Szybkie pieniądze (cel: 200 pkt)</span>
+      </div>
+      <div class="btn-group hide-on-tv">
+        <button id="btnFinTvModal" type="button" class="btn btn-gold btn-xs">📺 TV</button>
+        <button id="btnFinSound" type="button" class="btn btn-xs">🔊</button>
+      </div>
+    </div>
+
+    <div class="score-strip">
+      <div class="team-score-card">
+        <span style="font-size:12px;font-weight:900;color:var(--gold);">RAZEM</span>
+        <span id="finTotalPts" class="team-score-num tabular" style="color:var(--gold);">0 / 200</span>
+      </div>
+      <div class="led-clock" id="finClock">
+        <div id="finClockNum" class="led-clock-num tabular">20.0</div>
+        <div class="clock-bar"><div id="finClockBar" class="clock-bar-fill" style="width:100%;"></div></div>
+      </div>
+      <div class="team-score-card" style="justify-content:flex-end;">
+        <span id="finPlayerLabel" style="font-size:13px;font-weight:900;color:#93c5fd;">Gracz 1 (20s)</span>
+      </div>
+    </div>
+
+    <div id="finQuestionBox" class="question-banner">Naciśnij START, aby rozpocząć turę Gracza 1</div>
+
+    <div class="fin-table-wrap">
+      <table class="fin-grid-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Pytanie</th>
+            <th>Gracz 1</th>
+            <th>Gracz 2</th>
+            <th id="finTopHeader" class="hidden">
+              🏆 TOP #1
+              <button id="btnFinToggleTop23" type="button" class="btn btn-xs hide-on-tv" style="margin-left:6px;">#2 / #3</button>
+            </th>
+          </tr>
+        </thead>
+        <tbody id="finTbody"></tbody>
+      </table>
+      <div id="finSummaryBanner" class="hidden" style="margin-top:8px;padding:10px;border-radius:12px;text-align:center;font-weight:900;background:rgba(245,196,81,0.16);border:1px solid var(--gold);"></div>
+    </div>
+
+    <div class="controls-bar hide-on-tv">
+      <div class="answer-row" id="finInputRow">
+        <input id="finInput" type="text" class="input-field" placeholder="Odpowiedź..." autocomplete="off" />
+        <button id="btnFinSubmit" type="button" class="btn btn-ok">Zatwierdź</button>
+        <button id="btnFinPass" type="button" class="btn btn-gold btn-sm">PAS</button>
+      </div>
+      <div class="btn-group" style="justify-content:space-between;">
+        <div class="btn-group">
+          <button id="btnFinStartP1" type="button" class="btn btn-blue btn-sm">▶ Start Gracz 1 (20s)</button>
+          <button id="btnFinStartP2" type="button" class="btn btn-bad btn-sm hidden">▶ Start Gracz 2 (25s)</button>
+          <button id="btnFinNewGame" type="button" class="btn btn-gold btn-sm hidden">🔄 Nowa gra</button>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn btn-xs sfx-btn" data-sfx="applause">👏</button>
+          <button type="button" class="btn btn-xs sfx-btn" data-sfx="drum">🥁</button>
+          <button type="button" class="btn btn-xs sfx-btn" data-sfx="fanfare">📯</button>
+          <button type="button" class="btn btn-xs sfx-btn" data-sfx="sad">🎺</button>
+          <button type="button" class="btn btn-xs sfx-btn" data-sfx="laugh">🤣</button>
+          <button type="button" class="btn btn-xs sfx-btn" data-sfx="confetti">🎉</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: 📺 GRA NA TELEWIZORZE (2 PROSTE TRYBY)                         -->
+  <!-- ===================================================================== -->
+  <div id="tvModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <h3 style="margin:0;color:var(--gold);font-size:18px;">📺 Gra na telewizorze</h3>
+        <button id="btnCloseTvModal" type="button" class="btn btn-xs">✕ Zamknij</button>
+      </div>
+
+      <div id="tvConnStatus" class="info-box" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <span id="tvConnDotText">○ Czekam na okno TV</span>
+        <button id="btnQuickBackSingle" type="button" class="btn btn-xs">🖥️ Normalny 1 ekran</button>
+      </div>
+
+      <div class="tv-card" style="border:2px solid rgba(96,165,250,0.7);background:linear-gradient(135deg,rgba(37,99,235,0.16),rgba(15,27,58,0.88));">
+        <h4 style="margin:0 0 4px 0;font-size:15px;">TRYB 1: „Pilot + czysty obraz na TV” <span style="font-size:10px;background:var(--ok);color:#052e16;padding:2px 6px;border-radius:999px;margin-left:6px;">ZERO KLAWIATURY NA TV</span></h4>
+        <p style="margin:0 0 8px 0;font-size:12px;color:#e2e8f0;">Na TV gracze widzą całą grę (pytania, grzybki 3D, tablicę LED, zegar, konfetti i efekty dźwiękowe) <b>bez pól do wpisywania i bez klawiatury</b>. Wpisujesz tylko u siebie na Pilocie.</p>
+        <div class="grid-2" style="gap:6px;margin-bottom:8px;font-size:11px;text-align:center;">
+          <div style="background:rgba(4,9,24,0.82);border:1px solid rgba(96,165,250,0.5);padding:6px;border-radius:10px;"><b>📺 Okno TV</b><br>Cała gra • Brawa • Zero klawiatury</div>
+          <div style="background:rgba(4,9,24,0.82);border:1px solid rgba(245,196,81,0.5);padding:6px;border-radius:10px;"><b>📱 Pilot</b><br>Wpisywanie • Soundboard • Sterowanie</div>
+        </div>
+        <div class="btn-group">
+          <button id="btnOpenTvWindow" type="button" class="btn btn-blue btn-sm" style="flex:1;">📺 Otwórz okno TV</button>
+          <button id="btnSwitchPilotHere" type="button" class="btn btn-gold btn-sm" style="flex:1;">🎮 Przełącz tutaj na Pilot</button>
+          <button id="btnSyncNow" type="button" class="btn btn-sm" style="flex:1;">🔄 Wyślij stan na TV</button>
+        </div>
+        <div id="tvPopupHint" class="info-box hidden" style="margin-top:6px;">
+          Przeglądarka zablokowała nowe okno. Otwórz ten sam adres z dopiskiem <b>?role=tv</b> w drugiej karcie.
+        </div>
+      </div>
+
+      <div class="tv-card" style="border:2px solid rgba(245,196,81,0.75);background:linear-gradient(135deg,rgba(245,196,81,0.14),rgba(15,27,58,0.88));">
+        <h4 style="margin:0 0 4px 0;font-size:15px;">TRYB 2: „Ten sam obraz na TV (Miracast / AirPlay / Smart View / HDMI)” <span style="font-size:10px;background:var(--gold);color:#0b1222;padding:2px 6px;border-radius:999px;margin-left:6px;">NAJPROSTSZY</span></h4>
+        <p style="margin:0 0 8px 0;font-size:12px;color:#e2e8f0;">Wszystko z telefonu lub laptopa zobaczysz dokładnie tak samo na telewizorze. Przy klonowaniu użyj mikrofonu lub przycisków prowadzącego, żeby nie zasłaniać tablicy klawiaturą ekranową.</p>
+        <div class="grid-2" style="font-size:11px;gap:6px;margin-bottom:8px;">
+          <div style="background:rgba(4,9,24,0.75);padding:7px 9px;border-radius:10px;"><b>iPhone / MacBook (AirPlay):</b><br>Centrum sterowania → „Klonowanie ekranu” → wybierz TV.</div>
+          <div style="background:rgba(4,9,24,0.75);padding:7px 9px;border-radius:10px;"><b>Android / Samsung (Smart View):</b><br>Pasek z góry → „Smart View” / „Przesyłaj ekran” → wybierz TV.</div>
+          <div style="background:rgba(4,9,24,0.75);padding:7px 9px;border-radius:10px;"><b>Laptop Windows (bez kabla):</b><br>Naciśnij <b>Win + K</b> → wybierz telewizor („Rozszerz ekran”).</div>
+          <div style="background:rgba(4,9,24,0.75);padding:7px 9px;border-radius:10px;"><b>Kabel HDMI:</b><br>Podłącz kabel do TV — zero opóźnień i bez internetu.</div>
+        </div>
+        <button id="btnTvMode1Activate" type="button" class="btn btn-gold" style="width:100%;">📺 Włącz widok TV (poziomy + pełny ekran)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: 🎙️ MIKROFON                                                    -->
+  <!-- ===================================================================== -->
+  <div id="voiceModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:520px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3 style="margin:0;color:var(--gold);">🎙️ Rozpoznawanie mowy (pl-PL)</h3>
+        <button id="btnCloseVoiceModal" type="button" class="btn btn-xs">✕</button>
+      </div>
+      <div class="btn-group">
+        <button id="btnReqMic" type="button" class="btn btn-ok btn-sm">Zezwól na mikrofon</button>
+        <button id="btnTestMic" type="button" class="btn btn-blue btn-sm">Test głośności (4s)</button>
+        <span id="micStatusText" style="font-size:12px;color:var(--muted);">Status: nieaktywny</span>
+      </div>
+      <div class="progress-track" style="height:10px;"><div id="micLevelBar" class="progress-fill" style="width:0%;background:var(--ok);"></div></div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);font-weight:800;margin-bottom:4px;">Tryb nasłuchu</div>
+        <div class="btn-group">
+          <button type="button" class="btn btn-xs vmode-btn btn-active" data-vmode="wake">Hasło aktywacji</button>
+          <button type="button" class="btn btn-xs vmode-btn" data-vmode="ptt">Push-to-Talk</button>
+          <button type="button" class="btn btn-xs vmode-btn" data-vmode="direct">Bezpośredni</button>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);font-weight:800;margin-bottom:4px;">Hasło aktywacji (wycinane z odpowiedzi)</div>
+        <input id="wakeWordInput" type="text" class="input-field" value="odpowiadam" />
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
+        <input id="chkAutoStrikeVoice" type="checkbox" /> Automatyczny błąd X przy nierozpoznanej mowie (domyślnie wył.)
+      </label>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: ✏️ WŁASNE PYTANIA                                              -->
+  <!-- ===================================================================== -->
+  <div id="customModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:600px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3 style="margin:0;color:var(--gold);">✏️ Własne pytania (zapisane w przeglądarce)</h3>
+        <button id="btnCloseCustomModal" type="button" class="btn btn-xs">✕</button>
+      </div>
+      <input id="cqQuestion" type="text" class="input-field" placeholder="Treść pytania ankietowego..." />
+      <textarea id="cqAnswers" class="input-field" rows="4" placeholder="Jedna linia = Odpowiedź | punkty (suma 100)&#10;Np.:&#10;Pies | 45&#10;Kot | 35&#10;Chomik | 20"></textarea>
+      <div class="btn-group">
+        <button id="btnSaveCustomQ" type="button" class="btn btn-ok btn-sm">Zapisz pytanie</button>
+        <button id="btnClearCustomQ" type="button" class="btn btn-bad btn-xs">Usuń wszystkie własne</button>
+      </div>
+      <div id="customQList" style="display:flex;flex-direction:column;gap:6px;font-size:12px;"></div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // Bezpieczny pasek diagnostyczny błędów
+  window.addEventListener('error', (ev) => {
+    try {
+      const b = document.getElementById('diagBanner');
+      const t = document.getElementById('diagText');
+      if (b && t) {
+        t.textContent = 'Wykryto błąd: ' + (ev.message || 'nieznany');
+        b.classList.remove('hidden');
+      }
+    } catch (_) {}
+  });
+
+  const $ = (id) => document.getElementById(id);
+
+  function safeGet(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) { return fallback; }
+  }
+  function safeSet(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+  }
+
+  // =========================================================================
+  // 1. BAZA PYTAŃ — 12 KATEGORII, 120 PYTAŃ (KOMPAKTOWE KROTKI, SUMA = 100)
+  // =========================================================================
+  const PALETTE = [
+    { id: 'blue', hex: '#22a8ff', dark: '#0a4a99', glow: 'rgba(34,168,255,0.34)' },
+    { id: 'red', hex: '#ff4d4d', dark: '#8f1111', glow: 'rgba(255,77,77,0.34)' },
+    { id: 'green', hex: '#22d37b', dark: '#0c6b3d', glow: 'rgba(34,211,123,0.32)' },
+    { id: 'gold', hex: '#f5c451', dark: '#9e6d0d', glow: 'rgba(245,196,81,0.34)' },
+    { id: 'purple', hex: '#c084fc', dark: '#6b21a8', glow: 'rgba(192,132,252,0.34)' }
+  ];
+
+  const CATEGORIES = [
+    { id: 'all', name: 'Wszystkie', icon: '🎲' },
+    { id: 'kids', name: 'Dla dzieci i łatwe', icon: '👶' },
+    { id: 'home', name: 'Dom i kuchnia', icon: '🏠' },
+    { id: 'work', name: 'Praca i szkoła', icon: '💼' },
+    { id: 'food', name: 'Jedzenie i picie', icon: '🍔' },
+    { id: 'travel', name: 'Podróże i świat', icon: '🌍' },
+    { id: 'sport', name: 'Sport i ruch', icon: '⚽' },
+    { id: 'tech', name: 'Technologia', icon: '🎮' },
+    { id: 'media', name: 'Film, muzyka i TV', icon: '🎬' },
+    { id: 'nature', name: 'Natura i zwierzęta', icon: '🌿' },
+    { id: 'rel', name: 'Relacje i emocje', icon: '❤️' },
+    { id: 'hobby', name: 'Czas wolny i hobby', icon: '🎨' },
+    { id: 'shop', name: 'Zakupy i pieniądze', icon: '🛍️' }
+  ];
+
+  const RAW_TUPLE_Q = [
+    // DLA DZIECI I ŁATWE (20)
+    ["kids","Zwierzę domowe mieszkające w domu?",[["Pies",42,"psiak|szczeniak"],["Kot",34,"kociak|kiciuś"],["Chomik",10,"świnka morska|mysz"],["Rybka",8,"ryba|akwarium"],["Królik",6,"zając"]]],
+    ["kids","Zwierzę mieszkające na farmie lub wsi?",[["Krowa",32,"byk"],["Kura",24,"kogut|kurczak"],["Świnia",18,"prosiak|knur"],["Koń",16,"źrebak|kucyk"],["Owca",10,"baran|koza"]]],
+    ["kids","Ulubiony owoc dzieci jedzony na surowo?",[["Jabłko",34,"jabłuszko"],["Banan",28,"banany"],["Truskawka",18,"truskawki"],["Pomarańcza",12,"mandarynka"],["Gruszka",8,"malina|winogrono"]]],
+    ["kids","Co dzieci lubią robić w wakacje?",[["Kąpać się w wodzie",34,"pływać|morze|basen|jezioro"],["Grać na dworze",24,"bawić się|piłka|plac zabaw"],["Jeść lody",16,"lody|słodycze"],["Jeździć na rowerze",14,"rower|hulajnoga"],["Spać długo",12,"odpoczywać"]]],
+    ["kids","Przedmiot w plecaku szkolnym?",[["Zeszyt",32,"zeszyty|brudnopis"],["Książka",26,"podręcznik|lektura"],["Piórnik",20,"długopis|ołówek"],["Śniadanie",12,"kanapka|bidon"],["Kredki",10,"flamastry|linijka"]]],
+    ["kids","Ulubiony obiad większości dzieci?",[["Pizza",36,"pizze"],["Frytki",26,"nuggetsy"],["Naleśniki",16,"racuchy|placki"],["Hamburger",12,"burger"],["Pierogi",10,"spaghetti|makaron"]]],
+    ["kids","Znany bohater bajki lub animacji?",[["Myszka Miki",30,"miki|mickey"],["Shrek",24,"osioł"],["Kubuś Puchatek",18,"puchatek|prosiaczek"],["SpongeBob",16,"gąbka"],["Elsa",12,"kraina lodu|olaf"]]],
+    ["kids","Co widać lub robi się na plaży?",[["Piasek",30,"zamek z piasku|plaża"],["Woda",28,"morze|fale"],["Ręcznik",18,"koc|leżak"],["Okulary",14,"krem|czapka"],["Parasol",10,"parawan|muszelki"]]],
+    ["kids","Zwierzę często oglądane w zoo?",[["Lew",32,"lwica"],["Słoń",24,"słonik"],["Żyrafa",18,"zyrafa"],["Małpa",16,"szympans|goryl"],["Zebra",10,"tygrys|pingwin"]]],
+    ["kids","Sport na lekcji WF?",[["Piłka nożna",42,"futbol|gała"],["Siatkówka",22,"siatka"],["Koszykówka",16,"kosz"],["Dwa ognie",12,"zbijak"],["Bieganie",8,"gimnastyka"]]],
+    ["kids","Czynność rano przed szkołą?",[["Mycie zębów",32,"łazienka|mycie"],["Śniadanie",26,"jedzenie"],["Ubieranie się",20,"ubranie"],["Pakowanie plecaka",12,"plecak"],["Budzenie się",10,"wstawanie"]]],
+    ["kids","Kolor kojarzący się z tęczą?",[["Czerwony",32,"czerwona"],["Żółty",24,"żółta"],["Niebieski",20,"błękitny"],["Zielony",14,"zielona"],["Fioletowy",10,"pomarańczowy"]]],
+    ["kids","Co ubieramy zimą na dwór?",[["Kurtka",34,"płaszcz|kombinezon"],["Czapka",26,"czapa"],["Szalik",18,"komin"],["Rękawiczki",14,"rękawice"],["Buty zimowe",8,"kozaki|śniegowce"]]],
+    ["kids","Środek transportu lubiany przez dzieci?",[["Samochód",36,"auto|fura"],["Pociąg",24,"kolej|pkp"],["Samolot",18,"lot"],["Rower",12,"hulajnoga"],["Autobus",10,"autokar"]]],
+    ["kids","Co najbardziej lubi kot?",[["Spać",32,"drzemka|leżenie"],["Jeść",24,"karma|ryba|mleko"],["Bawić się",20,"kłębek|mysz"],["Głaskanie",14,"mruczenie|kolana"],["Wspinać się",10,"drapak|okno"]]],
+    ["kids","Popularna zabawka z dzieciństwa?",[["Klocki Lego",38,"lego|klocki"],["Miś pluszowy",22,"pluszak|maskotka"],["Lalka",16,"barbie"],["Samochodzik",14,"autko|hot wheels"],["Piłka",10,"puzzle"]]],
+    ["kids","Co można spotkać w lesie?",[["Drzewa",34,"sosna|dąb"],["Grzyby",26,"borowik|muchomor"],["Zwierzęta",18,"sarna|dzik|wiewiórka"],["Jagody",12,"maliny|poziomki"],["Szyszki",10,"mech|liście"]]],
+    ["kids","Ulubiony smak lodów?",[["Czekoladowe",36,"czekolada"],["Truskawkowe",26,"truskawka"],["Waniliowe",18,"śmietankowe|wanilia"],["Jagodowe",11,"jagoda"],["Malinowe",9,"pistacjowe|cytrynowe"]]],
+    ["kids","Co dzieci dostają na urodziny?",[["Zabawka",34,"klocki|lego|lalka"],["Tort",26,"ciasto"],["Słodycze",18,"czekolada|cukierki"],["Pieniądze",12,"kasa"],["Książka",10,"gra"]]],
+    ["kids","Co robić w deszczowy dzień w domu?",[["Oglądać bajki",30,"film|tv|telewizor"],["Grać w gry",26,"planszówki|konsola|komputer"],["Rysować",18,"malować|kolorować"],["Czytać",14,"książka"],["Spać",12,"budować"]]],
+
+    // DOM I KUCHNIA (10)
+    ["home","Co najczęściej gubimy w domu?",[["Klucze",42,"klucz|kluczyki"],["Telefon",28,"komórka|smartfon"],["Pilot",16,"pilot od tv"],["Okulary",9,"bryle"],["Skarpetka",5,"skarpetki"]]],
+    ["home","Co niemal zawsze jest w lodówce?",[["Masło",30,"margaryna"],["Mleko",26,"nabiał"],["Jajka",20,"jajko"],["Ketchup",14,"musztarda|majonez"],["Ser",10,"szynka|wędlina"]]],
+    ["home","Nielubiany obowiązek domowy?",[["Zmywanie",28,"mycie naczyń"],["Prasowanie",24,"żelazko"],["Odkurzanie",20,"odkurzacz"],["Mycie okien",16,"okna"],["Wynoszenie śmieci",12,"śmieci"]]],
+    ["home","Czego brakuje w łazience w złym momencie?",[["Papier toaletowy",50,"papier"],["Ręcznik",20,"ręczniki"],["Mydło",14,"żel"],["Pasta do zębów",10,"szczoteczka"],["Szampon",6,"ciepła woda"]]],
+    ["home","Co najczęściej psuje się w domu?",[["Kran",30,"rura|cieknący kran"],["Żarówka",24,"lampa|światło"],["Pralka",18,"zmywarka|agd"],["Zamek w drzwiach",16,"klamka|drzwi"],["Gniazdko",12,"kontakt|wifi"]]],
+    ["home","Co leży na stoliku nocnym?",[["Telefon",34,"ładowarka|budzik"],["Lampa",26,"lampka"],["Książka",18,"okulary"],["Szklanka wody",14,"woda|kubek"],["Chusteczki",8,"leki|krem"]]],
+    ["home","Wkurzający dźwięk wcześnie rano?",[["Budzik",44,"alarm"],["Wiertarka sąsiada",24,"remont|sąsiad"],["Kosiarka",14,"śmieciarka"],["Szczekanie psa",10,"pies"],["Krzyk dzieci",8,"kłótnia"]]],
+    ["home","Co zostaje w kieszeni spodni w praniu?",[["Chusteczka",38,"papier|chusteczki"],["Monety",26,"pieniądze|bilon"],["Paragon",18,"bilet|kartka"],["Klucze",10,"zapalniczka"],["Banknot",8,"pendrive"]]],
+    ["home","Niezbędny sprzęt AGD w kuchni?",[["Lodówka",36,"zamrażarka"],["Czajnik",22,"ekspres"],["Kuchenka",18,"piekarnik|indukcja"],["Zmywarka",14,"mikrofalówka"],["Blender",10,"toster|okap"]]],
+    ["home","Rzecz kupowana w domu na zapas?",[["Papier toaletowy",36,"ręcznik papierowy"],["Woda",24,"napoje"],["Makaron",16,"ryż|mąka|cukier"],["Mleko",12,"konserwy"],["Chemia domowa",12,"proszek|płyn"]]],
+
+    // PRACA I SZKOŁA (10)
+    ["work","Najczęstszy powód wzięcia wolnego?",[["Urlop",38,"wakacje|wyjazd"],["Choroba",28,"lekarz|l4|zwolnienie"],["Sprawy rodzinne",16,"dziecko|ślub"],["Remont",10,"przeprowadzka"],["Urząd",8,"zmęczenie"]]],
+    ["work","Przedmiot szkolny, który pamięta każdy?",[["Matematyka",38,"matma"],["Język polski",26,"polski"],["WF",16,"wychowanie fizyczne"],["Historia",12,"chemia|fizyka"],["Angielski",8,"geografia|biologia"]]],
+    ["work","Co robi się na przerwie?",[["Rozmawia",34,"plotki|gada"],["Je",26,"kanapka|kawa|obiad"],["Patrzy w telefon",20,"scrolluje|internet"],["Toaleta",12,"łazienka|wc"],["Uczy się",8,"spacer"]]],
+    ["work","Wymarzony zawód z dzieciństwa?",[["Strażak",30,"straż pożarna"],["Policjant",26,"policja"],["Lekarz",18,"weterynarz|doktor"],["Astronauta",14,"pilot|kosmonauta"],["Piłkarz",12,"piosenkarka|aktor"]]],
+    ["work","Najczęstsze źródło stresu w pracy?",[["Szef",34,"przełożony|kierownik"],["Terminy",26,"deadline|presja"],["Za dużo zadań",18,"nadgodziny"],["Współpracownicy",12,"klienci|atmosfera"],["Pieniądze",10,"niska pensja"]]],
+    ["work","Co zawsze leży na biurku?",[["Komputer",40,"laptop|monitor"],["Długopis",24,"notes|zeszyt"],["Kubek",16,"kawa|woda"],["Telefon",12,"myszka|klawiatura"],["Kalendarz",8,"lampa"]]],
+    ["work","Najgorsza pogoda do pracy na dworze?",[["Ulewa",34,"deszcz|burza"],["Mróz",28,"zimno|śnieg|lód"],["Upał",20,"gorąco|słońce"],["Silny wiatr",12,"wichura"],["Grad",6,"mgła"]]],
+    ["work","Wymówka za spóźnienie do pracy/szkoły?",[["Korek",38,"korki|ruch"],["Budzik nie zadzwonił",24,"zaspałem|budzik"],["Spóźniony autobus",18,"pociąg|komunikacja"],["Szukanie kluczy",12,"klucze|auto"],["Pogoda",8,"deszcz|śnieg"]]],
+    ["work","Co pomaga skupić się podczas nauki?",[["Cisza",36,"spokój"],["Kawa",24,"herbata|woda"],["Muzyka",18,"słuchawki"],["Notatki",12,"zakreślacz"],["Przerwa",10,"sen"]]],
+    ["work","Powód zdenerwowania w długiej kolejce?",[["Wolna obsługa",34,"jedna kasa|kasa"],["Wpychanie się",26,"bez kolejki"],["Brak czasu",18,"pośpiech"],["Kłótnia",12,"narzekanie"],["Awaria terminala",10,"błąd ceny"]]],
+
+    // JEDZENIE I PICIE (10)
+    ["food","Najpopularniejszy dodatek do pizzy?",[["Ser",34,"mozzarella"],["Szynka",24,"prosciutto"],["Pieczarki",20,"grzyby"],["Pepperoni",14,"salami"],["Kukurydza",8,"oliwki|cebula"]]],
+    ["food","Tradycyjna polska zupa?",[["Rosół",38,"rosołek"],["Pomidorowa",30,"pomidorówka"],["Żurek",14,"żur"],["Ogórkowa",10,"krupnik"],["Barszcz",8,"barszcz czerwony"]]],
+    ["food","Co najczęściej jemy na śniadanie?",[["Kanapki",44,"chleb|bułka"],["Jajecznica",26,"jajka"],["Płatki",16,"owsianka|musli"],["Parówki",8,"kiełbasa"],["Tosty",6,"grzanki"]]],
+    ["food","Bez czego nie ma polskiego grilla?",[["Kiełbasa",46,"kiełbaska"],["Karkówka",22,"mięso|szaszłyk"],["Ketchup",14,"musztarda|sos"],["Chleb",10,"bułka|sałatka"],["Piwo",8,"napoje|węgiel"]]],
+    ["food","Ulubione polskie ciasto lub deser?",[["Sernik",38,"serniczek"],["Szarlotka",28,"jabłecznik"],["Makowiec",14,"karpatka"],["Lody",12,"pączek"],["Wuzetka",8,"kremówka"]]],
+    ["food","Napój na początek dnia?",[["Kawa",56,"espresso|latte"],["Herbata",22,"czarna|zielona"],["Woda",12,"woda z cytryną"],["Sok",6,"pomarańczowy"],["Kakao",4,"mleko"]]],
+    ["food","Najpopularniejszy fast food w Polsce?",[["Pizza",42,"pizze"],["Kebab",28,"kebs"],["Hamburger",16,"burger|mcdonalds"],["Frytki",8,"zapiekanka"],["Hot dog",6,"nuggetsy"]]],
+    ["food","Codzienna przyprawa w każdej kuchni?",[["Sól",38,"sol"],["Pieprz",34,"pieprz czarny"],["Papryka",12,"słodka papryka"],["Czosnek",10,"czosnek granulowany"],["Bazylia",6,"oregano|majeranek"]]],
+    ["food","Tradycyjna potrawa wigilijna?",[["Barszcz z uszkami",34,"barszcz|uszka"],["Pierogi",28,"pierogi z kapustą"],["Karp",20,"ryba"],["Kapusta z grochem",10,"kutia"],["Sałatka jarzynowa",8,"śledź"]]],
+    ["food","Najczęstszy dodatek do herbaty?",[["Cytryna",38,"cytrynka"],["Cukier",34,"słodzik"],["Miód",16,"miodzik"],["Malina",8,"sok malinowy|sok"],["Imbir",4,"goździki"]]],
+
+    // PODRÓŻE I ŚWIAT (9)
+    ["travel","Co pakujemy do walizki na wakacje?",[["Ubrania",34,"bielizna|strój"],["Szczoteczka do zębów",24,"kosmetyki|pasta"],["Ładowarka",18,"telefon|powerbank"],["Okulary przeciwsłoneczne",14,"krem z filtrem"],["Paszport",10,"dowód"]]],
+    ["travel","Popularny kraj na zagraniczny urlop?",[["Grecja",28,"kreta"],["Chorwacja",26,"chorwacje"],["Turcja",18,"antalya"],["Włochy",16,"hiszpania"],["Egipt",12,"cypr"]]],
+    ["travel","Co sprawdzamy w aucie przed trasą?",[["Paliwo",34,"benzyna|bak"],["Olej",24,"płyny"],["Ciśnienie w oponach",18,"opony|koła"],["Płyn do spryskiwaczy",14,"wycieraczki"],["Światła",10,"hamulce"]]],
+    ["travel","Co wkurza kierowców na drodze?",[["Korek",38,"korki"],["Dziury w drodze",22,"remonty"],["Powolny kierowca",18,"brak kierunkowskazu"],["Pogoda",12,"śnieg|mgła"],["Brak parkingu",10,"fotoradar"]]],
+    ["travel","Najczęstszy powód kontroli policyjnej?",[["Prędkość",48,"szybka jazda|radar"],["Brak świateł",18,"światła"],["Brak pasów",14,"pasy"],["Telefon w ręku",12,"alkohol"],["Stan techniczny",8,"wyprzedzanie"]]],
+    ["travel","Klasyczna pamiątka z wakacji?",[["Magnes",46,"magnes na lodówkę"],["Pocztówka",18,"kartka"],["Brelok",14,"breloczek"],["Kubek",12,"koszulka"],["Oliwa",10,"przyprawy|muszelka"]]],
+    ["travel","Co trzymamy w schowku auta?",[["Dokumenty",32,"dowód|ubezpieczenie"],["Okulary",24,"przeciwsłoneczne"],["Chusteczki",18,"wilgotne"],["Ładowarka",14,"kabel|latarka"],["Bezpieczniki",12,"długopis"]]],
+    ["travel","Najczęstszy środek transportu na urlop?",[["Samochód",42,"auto"],["Samolot",28,"lot"],["Pociąg",16,"pkp"],["Autobus",8,"autokar"],["Kamper",6,"rower"]]],
+    ["travel","Najpopularniejsze miasto turystyczne w Polsce?",[["Kraków",38,"wawel"],["Gdańsk",24,"trójmiasto|sopot"],["Zakopane",18,"tatry"],["Wrocław",12,"wrocek"],["Warszawa",8,"toruń|poznań"]]],
+
+    // SPORT I RUCH (9)
+    ["sport","Najpopularniejszy sport w Polsce?",[["Piłka nożna",48,"futbol"],["Siatkówka",24,"siatka"],["Skoki narciarskie",14,"skoki"],["Tenis",8,"iga świątek"],["Koszykówka",6,"żużel"]]],
+    ["sport","Najpopularniejszy sport zimowy?",[["Narciarstwo",40,"narty"],["Snowboard",24,"deska"],["Łyżwiarstwo",18,"łyżwy|hokej"],["Skoki narciarskie",12,"skoki"],["Sanki",6,"biegówki"]]],
+    ["sport","Podstawowy sprzęt na siłowni?",[["Hantle",32,"ciężarki"],["Bieżnia",26,"rowerek"],["Sztanga",20,"ławeczka"],["Mata",12,"piłka"],["Skakanka",10,"guma"]]],
+    ["sport","Powód rzucenia diety lub treningów?",[["Brak motywacji",34,"lenistwo"],["Brak czasu",24,"praca|obowiązki"],["Słodycze",18,"podjadanie|głód"],["Brak efektów",14,"zmęczenie"],["Kontuzja",10,"pieniądze"]]],
+    ["sport","Najprostszy zdrowy nawyk?",[["Picie wody",34,"woda"],["Sen",26,"wysypianie się"],["Spacer",18,"ruch|kroki"],["Jedzenie warzyw",14,"owoce|dieta"],["Mycie rąk",8,"niepalenie"]]],
+    ["sport","Co bierzemy na basen?",[["Strój kąpielowy",36,"kąpielówki"],["Ręcznik",26,"klapki"],["Czepek",16,"okularki"],["Żel pod prysznic",12,"szampon"],["Woda",10,"suszarka"]]],
+    ["sport","Częsta kontuzja sportowa?",[["Skręcenie kostki",38,"kostka"],["Stłuczenie",22,"siniak"],["Zerwanie więzadła",18,"kolano|mięsień"],["Złamanie",12,"ręka|noga"],["Skurcz",10,"zakwasy|otarcie"]]],
+    ["sport","Aktywność na świeżym powietrzu?",[["Spacer",34,"marsz|wycieczka"],["Rower",28,"jazda na rowerze"],["Bieganie",18,"jogging"],["Piłka nożna",12,"gra"],["Pływanie",8,"rolki"]]],
+    ["sport","Skojarzenie z igrzyskami olimpijskimi?",[["Medale",36,"złoty medal|podium"],["Znicz",24,"ogień|płomień"],["Koła olimpijskie",18,"flagi"],["Sportowcy",12,"ceremonia"],["Rekordy",10,"hymn"]]],
+
+    // TECHNOLOGIA (9)
+    ["tech","Aplikacja na niemal każdym telefonie?",[["WhatsApp",26,"messenger"],["YouTube",24,"yt"],["Instagram",20,"tiktok"],["Facebook",16,"fb"],["Mapy Google",14,"bank|spotify"]]],
+    ["tech","Rzecz, bez której nie wyjdziemy z domu?",[["Telefon",46,"smartfon"],["Klucze",28,"kluczyk"],["Portfel",16,"karta|dowód"],["Buty",6,"ubranie"],["Słuchawki",4,"zegarek"]]],
+    ["tech","Dlaczego szybko pada bateria w telefonie?",[["Wideo i gry",34,"youtube|tiktok|gry"],["Jasny ekran",24,"ekran"],["Internet i GPS",18,"nawigacja"],["Stara bateria",14,"zimno|mróz"],["Aplikacje w tle",10,"latarka"]]],
+    ["tech","Co denerwuje w internecie/komputerze?",[["Brak internetu",38,"lag|wolny internet|wifi"],["Aktualizacje",24,"restart"],["Reklamy",16,"pop up"],["Zawieszenie się",12,"błąd|wirus"],["Zapomniane hasło",10,"błąd 404"]]],
+    ["tech","Klasyczna gra wideo znana każdemu?",[["Minecraft",32,"klocki"],["Super Mario",24,"mario"],["FIFA / EA FC",18,"fifa"],["GTA",16,"grand theft auto"],["Tetris",10,"pac-man|cs"]]],
+    ["tech","Co ludzie wpisują w wyszukiwarkę?",[["Pogoda",34,"prognoza"],["Przepisy",22,"przepis|obiad"],["Wiadomości",18,"newsy|sport"],["Objawy chorób",14,"zdrowie|lekarz"],["Tłumacz",12,"zakupy|filmy"]]],
+    ["tech","Funkcja smartfona używana codziennie?",[["Budzik",30,"zegar"],["Aparat",24,"zdjęcia|kamera"],["Wiadomości",20,"sms|dzwonienie"],["Internet",16,"przeglądarka"],["Latarka",10,"kalkulator|mapy"]]],
+    ["tech","Do czego zapominamy hasła lub PIN-u?",[["Poczta e-mail",30,"gmail"],["Bank",26,"pin|karta"],["Social media",18,"facebook|instagram"],["Wi-Fi",14,"router"],["Telefon",12,"netflix|kłódka"]]],
+    ["tech","Co robimy, gdy nie ma prądu?",[["Latarka / świeczka",34,"telefon|świeczki"],["Sprawdzamy korki",24,"bezpieczniki|router"],["Idziemy spać",18,"drzemka"],["Planszówki",14,"czytamy|rozmawiamy"],["Czekamy",10,"dzwonimy"]]],
+
+    // FILM, MUZYKA I TV (9)
+    ["media","Gatunek filmowy na wieczór?",[["Komedia",36,"śmieszny"],["Akcji",24,"sensacyjny"],["Horror",16,"thriller"],["Sci-fi",14,"fantasy"],["Dramat",10,"kryminał|romans"]]],
+    ["media","Obowiązkowa przekąska do kina?",[["Popcorn",58,"prażona kukurydza"],["Napój",22,"cola|pepsi|woda"],["Nachos",12,"naczosy"],["Żelki",5,"cukierki"],["Czekolada",3,"chipsy"]]],
+    ["media","Film, który zawsze leci w święta?",[["Kevin sam w domu",64,"kevin"],["Listy do M.",14,"listy do m"],["Opowieść wigilijna",10,"grinch"],["To właśnie miłość",8,"holiday"],["Ekspres polarny",4,"szklana pułapka"]]],
+    ["media","Popularny instrument do nauki gry?",[["Gitara",42,"gitara elektryczna"],["Pianino",32,"fortepian|keyboard"],["Perkusja",12,"bębny"],["Skrzypce",8,"flet"],["Trąbka",6,"saksofon"]]],
+    ["media","Gdzie najczęściej słuchamy muzyki?",[["Samochód",38,"auto|jazda"],["Dom",26,"pokój|łazienka"],["W drodze",16,"słuchawki|autobus|spacer"],["Siłownia",12,"bieganie|trening"],["Praca",8,"impreza"]]],
+    ["media","Popularny gatunek muzyczny?",[["Pop",34,"muzyka pop"],["Rap",26,"hip hop"],["Rock",18,"metal"],["Disco polo",14,"taneczna"],["Elektroniczna",8,"jazz|klasyczna"]]],
+    ["media","Najsłynniejszy superbohater?",[["Spider-Man",34,"człowiek pająk"],["Batman",26,"nietoperz"],["Superman",18,"super man"],["Iron Man",14,"avengers"],["Hulk",8,"thor|kapitan ameryka"]]],
+    ["media","Co denerwuje w kinie?",[["Rozmawianie",36,"gadanie|szeleszczenie"],["Świecący telefon",26,"smartfon|komórka"],["Kopanie w fotel",18,"wysoka osoba|dzieci"],["Długie reklamy",12,"reklamy"],["Drogi popcorn",8,"jedzenie"]]],
+    ["media","Klasyczny polski teleturniej TV?",[["Familiada",34,"strasburger|suchary"],["Milionerzy",28,"urbański"],["Jeden z dziesięciu",18,"1 z 10|sznuk"],["Koło Fortuny",12,"va banque"],["Jaka to melodia",8,"postaw na milion"]]],
+
+    // NATURA I ZWIERZĘTA (9)
+    ["nature","Zwierzę leśne w Polsce?",[["Sarna",32,"jeleń"],["Dzik",26,"świnia leśna"],["Lis",18,"lisek"],["Wiewiórka",14,"zając"],["Niedźwiedź",10,"wilk|żubr|bóbr"]]],
+    ["nature","Zwierzę z Afryki / sawanny?",[["Lew",36,"lwica"],["Słoń",24,"słoń afrykański"],["Żyrafa",18,"zyrafa"],["Zebra",12,"antylopa"],["Nosorożec",10,"hipopotam|gepard"]]],
+    ["nature","Ptak najczęściej w mieście?",[["Gołąb",48,"gołąbek"],["Wróbel",22,"sikorka"],["Wrona",14,"kruk|kawka"],["Sroka",10,"gawron"],["Mewa",6,"łabędź"]]],
+    ["nature","Kwiat dawany na prezent?",[["Róża",46,"czerwona róża"],["Tulipan",32,"tulipany"],["Goździk",10,"lilia"],["Storczyk",7,"orchidea"],["Słonecznik",5,"gerbera"]]],
+    ["nature","Popularne drzewo w polskim lesie?",[["Sosna",36,"sosenka"],["Dąb",26,"dąb"],["Brzoza",18,"brzózka"],["Świerk",12,"jodła"],["Buk",8,"klon|lipa"]]],
+    ["nature","Typowe zjawisko pogodowe?",[["Deszcz",36,"ulewa|mżawka"],["Śnieg",24,"śnieżyca"],["Burza",18,"grzmoty|piorun"],["Wiatr",12,"wichura"],["Mgła",10,"tęcza|grad"]]],
+    ["nature","Grzyb chętnie zbierany w Polsce?",[["Borowik",38,"prawdziwek"],["Podgrzybek",26,"brunatny"],["Kurka",16,"pieprznik"],["Maślak",12,"koźlarz"],["Kania",8,"rydz"]]],
+    ["nature","Najbardziej nielubiany owad?",[["Komar",44,"komarzyca"],["Osa",22,"szerszeń"],["Mucha",16,"meszka"],["Kleszcz",12,"karaluch"],["Mrówka",6,"bąk"]]],
+    ["nature","Skojarzenie z burzą?",[["Grzmot",36,"huk|hałas"],["Błyskawica",30,"piorun"],["Ulewa",18,"deszcz"],["Wiatr",10,"ciemne chmury"],["Brak prądu",6,"tęcza"]]],
+
+    // RELACJE I EMOCJE (9)
+    ["rel","Powód kłótni w związku?",[["Pieniądze",32,"finanse|wydatki"],["Obowiązki domowe",26,"sprzątanie|bałagan"],["Zazdrość",18,"brak zaufania"],["Brak czasu",14,"praca|telefon"],["Teściowie",10,"rodzina"]]],
+    ["rel","Najważniejsza cecha przyjaciela?",[["Lojalność",34,"wierność"],["Szczerość",26,"prawdomówność"],["Poczucie humoru",18,"śmiech|zabawny"],["Pomocność",12,"wsparcie"],["Zaufanie",10,"cierpliwość"]]],
+    ["rel","Miejsce na pierwszą randkę?",[["Kawiarnia",36,"kawa"],["Restauracja",26,"kolacja|jedzenie"],["Kino",18,"film"],["Spacer",14,"park"],["Bar",6,"kręgle"]]],
+    ["rel","Temat rozmów na imprezie rodzinnej?",[["Polityka",34,"wybory|rząd"],["Zdrowie",24,"choroby|lekarze"],["Praca i zarobki",18,"pieniądze|ceny"],["Pogoda",14,"kiedy ślub|dzieci"],["Wspomnienia",10,"sąsiedzi"]]],
+    ["rel","Co potrafi zepsuć imprezę?",[["Kłótnia",34,"awantura|bójka"],["Brak jedzenia",22,"brak napojów"],["Zła muzyka",18,"cisza|nuda"],["Sąsiad / policja",14,"hałas"],["Złe towarzystwo",12,"pogoda"]]],
+    ["rel","Sposób na poprawę humoru?",[["Jedzenie",30,"czekolada|słodycze|pizza"],["Muzyka",24,"taniec"],["Film",18,"komedia|serial"],["Spotkanie z bliskimi",16,"przyjaciele|rozmowa"],["Spacer",12,"sen|zakupy"]]],
+    ["rel","Powód nieodpisania na wiadomość?",[["Nie widziałem",34,"brak czasu|praca"],["Zapomniałem",28,"w głowie"],["Rozładowany telefon",16,"brak zasięgu"],["Spałem",12,"drzemka"],["Złość",10,"nie chcę rozmawiać"]]],
+    ["rel","Co przeszkadza u sąsiada?",[["Hałas",42,"głośna muzyka|imprezy"],["Remont",24,"wiertarka|stukanie"],["Pies",14,"szczekanie"],["Śmieci",12,"zapachy|palenie"],["Plotkowanie",8,"parking"]]],
+    ["rel","Co przynosimy idąc w gości?",[["Wino",34,"alkohol|szampan"],["Ciasto",28,"słodycze|czekoladki"],["Kwiaty",18,"bukiet"],["Kawa",12,"herbata"],["Owoce",8,"przekąski"]]],
+
+    // CZAS WOLNY I HOBBY (8)
+    ["hobby","Popularna gra planszowa?",[["Monopoly",40,"monopol"],["Szachy",24,"warcaby"],["Scrabble",16,"scrable"],["Uno",12,"karty"],["Chińczyk",8,"jenga|catan"]]],
+    ["hobby","Hobby wykonywane w domu?",[["Czytanie",30,"książki"],["Gotowanie",24,"pieczenie"],["Gry wideo",20,"komputer|konsola"],["Rysowanie",14,"malowanie|szycie"],["Oglądanie seriali",12,"filmy"]]],
+    ["hobby","Ulubiona okazja do spotkania rodzinnego?",[["Boże Narodzenie",34,"wigilia|święta"],["Wesele",26,"ślub"],["Wielkanoc",18,"święta wielkanocne"],["Komunia",12,"chrzciny"],["Urodziny",10,"imieniny"]]],
+    ["hobby","Co kojarzy się z polskim morzem?",[["Parawan",32,"parawany"],["Gofry",24,"ryba|flądra"],["Piasek",18,"plaża|bursztyn"],["Zimna woda",14,"bałtyk|fale"],["Mewa",12,"molo|latarnia"]]],
+    ["hobby","Pierwsze skojarzenie z majówką?",[["Grill",48,"kiełbasa|karkówka"],["Długi weekend",20,"wolne|urlop"],["Wyjazd",14,"góry|morze|jezioro"],["Pogoda",10,"słońce|wiosna"],["Piwo",8,"rodzina"]]],
+    ["hobby","Co robimy w piątek wieczorem?",[["Film / serial",34,"netflix|tv"],["Impreza",26,"spotkanie|znajomi"],["Odpoczynek",18,"sen|kanapa"],["Gry",12,"planszówki|komputer"],["Zakupy",10,"kolacja"]]],
+    ["hobby","Popularne hobby na dworze?",[["Rower",34,"kolarstwo"],["Ogrodnictwo",24,"działka|kwiaty"],["Wędkarstwo",16,"ryby"],["Fotografia",14,"zdjęcia"],["Spacer",12,"bieganie|grzyby"]]],
+    ["hobby","Co można kolekcjonować?",[["Monety",32,"numizmatyka"],["Magnesy",24,"pocztówki"],["Znaczki",18,"karty"],["Książki",14,"płyty|winyle"],["Figurki",12,"lego|zegarki"]]],
+
+    // ZAKUPY I PIENIĄDZE (8)
+    ["shop","Na co ludzie wydają wygraną w lotto?",[["Mieszkanie",40,"dom|nieruchomość"],["Samochód",24,"auto"],["Podróże",18,"wakacje"],["Spłata kredytu",12,"długi|rachunki"],["Pomoc rodzinie",6,"inwestycje"]]],
+    ["shop","Co zawsze nosimy w portfelu?",[["Karta płatnicza",36,"karta"],["Dowód osobisty",28,"dowód|prawo jazdy"],["Gotówka",20,"pieniądze|banknoty"],["Karty lojalnościowe",10,"paragon"],["Zdjęcie",6,"wizytówka"]]],
+    ["shop","Na czym Polacy oszczędzają?",[["Wakacje",30,"wyjazdy|podróże"],["Jedzenie na mieście",24,"restauracje|kawa"],["Ubrania",20,"zakupy"],["Prąd i ogrzewanie",16,"rachunki|media"],["Samochód",10,"paliwo"]]],
+    ["shop","Klasyczny prezent pod choinkę dla taty?",[["Skarpetki",36,"skarpety"],["Perfumy",26,"kosmetyki|woda"],["Koszula",16,"sweter|pasek"],["Narzędzia",12,"wkrętarka|gadżet"],["Książka",10,"kubek|alkohol"]]],
+    ["shop","Prezent dla partnera / partnerki?",[["Kwiaty",34,"róże|bukiet"],["Perfumy",26,"kosmetyki"],["Biżuteria",18,"zegarek|bransoletka"],["Czekoladki",12,"kolacja|wyjazd"],["Voucher",10,"ubranie"]]],
+    ["shop","Rzecz, której ceny najbardziej denerwują?",[["Jedzenie",34,"masło|chleb|sklep"],["Paliwo",26,"benzyna|ropa"],["Mieszkania / czynsz",18,"prąd|rachunki"],["Ubrania / buty",12,"elektronika"],["Kino / bilety",10,"wakacje"]]],
+    ["shop","Częsty zakup impulsywny przy kasie?",[["Słodycze",40,"baton|czekolada"],["Guma do żucia",24,"tik taki"],["Napój",16,"woda|energetyk"],["Gazeta",10,"magazyn"],["Torba na zakupy",10,"reklamówka"]]],
+    ["shop","Co najczęściej kupujemy przez internet?",[["Ubrania",36,"buty|odzież"],["Elektronika",24,"telefon|słuchawki"],["Kosmetyki",16,"perfumy"],["Książki",14,"gry"],["Jedzenie",10,"prezent"]]]
+  ];
+
+  const BUILTIN_Q = RAW_TUPLE_Q.map((t, idx) => ({
+    id: 'q' + idx,
+    cat: t[0],
+    q: t[1],
+    a: t[2].map((x) => ({
+      text: x[0],
+      pts: x[1],
+      syn: x[2] ? x[2].split('|').filter(Boolean) : []
+    }))
+  }));
+
+  function getCustomQuestions() {
+    const arr = safeGet('familiada_custom_q_v1', []);
+    return Array.isArray(arr) ? arr : [];
+  }
+
+  function getAllQuestions() {
+    return BUILTIN_Q.concat(getCustomQuestions());
+  }
+
+  function getFilteredPool() {
+    const all = getAllQuestions();
+    if (state.category === 'all') return all;
+    const f = all.filter((q) => q.cat === state.category);
+    return f.length ? f : all;
+  }
+
+  function auditQuestionBank() {
+    let invalid = 0;
+    BUILTIN_Q.forEach((q) => {
+      const s = q.a.reduce((acc, it) => acc + it.pts, 0);
+      if (s !== 100) invalid++;
+    });
+    const elBadge = $('auditBadge');
+    if (elBadge) {
+      elBadge.textContent = invalid === 0
+        ? `✓ Audyt OK: ${BUILTIN_Q.length} zweryfikowanych pytań • 12 kategorii • suma = 100 pkt`
+        : `⚠️ ${BUILTIN_Q.length} pytań (${invalid} do poprawy)`;
+    }
+  }
+
+  // =========================================================================
+  // 2. STAN GRY
+  // =========================================================================
+  const state = {
+    role: 'single', // single | tv | pilot
+    orient: 'auto',
+    tvLarge: false,
+    sound: true,
+    category: 'all',
+    mode: 'race200',
+    readTimeSec: 10,
+    ansTimeSec: 10,
+    autoRevealFaceoff: false,
+    goldenEnabled: true,
+    autoSfxTv: true,
+    teams: [
+      { name: 'Niebiescy', colorIdx: 0, score: 0, token2x: true },
+      { name: 'Czerwoni', colorIdx: 1, score: 0, token2x: true }
+    ],
+    usedIds: new Set(),
+    roundNum: 1,
+    multiplier: 1,
+    currentQ: null,
+    revealed: [],
+    poolPts: 0,
+    goldenIdx: -1,
+    activeTeam: 0, // 0 lub 1
+    origTeam: 0,
+    strikes: 0,
+    stealMode: false,
+    stealUndoSnapshot: null,
+    lastMissedText: '',
+    combo: 0,
+    active2x: false,
+    clockMs: 10000,
+    clockMaxMs: 10000,
+    clockPaused: false,
+    lastFrame: 0,
+    lastTickSec: 99,
+    lastSyncTs: 0,
+    // Beczka
+    fo: {
+      active: false,
+      phase: 'read', // read | countdown | buzzer | answer | retry | decision
+      ms: 0,
+      maxMs: 5000,
+      openTs: 0,
+      firstTeam: 0,
+      secondTeam: 1,
+      curTeam: 0,
+      curReactionMs: 0,
+      winnerTeam: 0,
+      entries: [], // { team, text, rank, pts, ms }
+      showAllMini: false
+    },
+    // Finał
+    fin: {
+      active: false,
+      player: 0, // 0 = jeszcze nie, 1 = P1, 2 = P2, 3 = done
+      qs: [],
+      p1Ans: [],
+      p2Ans: [],
+      curIdx: 0,
+      ms: 20000,
+      maxMs: 20000,
+      running: false,
+      showTop23: false
+    },
+    // Mikrofon
+    voice: {
+      mode: 'wake',
+      wakeWord: 'odpowiadam',
+      autoStrike: false,
+      active: false
+    }
+  };
+
+  // =========================================================================
+  // 3. WEB AUDIO API + KONFETTI
+  // =========================================================================
+  let audioCtx = null;
+  function getCtx() {
+    if (!state.sound) return null;
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch (_) { return null; }
+  }
+  function tone(freq, dur, type = 'sine', vol = 0.14, delay = 0) {
+    const ctx = getCtx();
+    if (!ctx) return;
+    try {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+      g.gain.setValueAtTime(vol, ctx.currentTime + delay);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime + delay);
+      o.stop(ctx.currentTime + delay + dur);
+    } catch (_) {}
+  }
+
+  const sfx = {
+    ding: () => { tone(587, 0.12, 'triangle', 0.18, 0); tone(880, 0.22, 'triangle', 0.2, 0.08); },
+    strike: () => { tone(165, 0.26, 'sawtooth', 0.18, 0); tone(120, 0.34, 'sawtooth', 0.18, 0.14); },
+    buzz: () => { tone(440, 0.14, 'square', 0.16, 0); },
+    tick: () => { tone(920, 0.04, 'sine', 0.08, 0); },
+    fanfare: () => {
+      tone(523, 0.14, 'triangle', 0.18, 0);
+      tone(659, 0.14, 'triangle', 0.18, 0.13);
+      tone(784, 0.14, 'triangle', 0.18, 0.26);
+      tone(1046, 0.45, 'triangle', 0.22, 0.39);
+      tone(523, 0.45, 'sawtooth', 0.06, 0.39);
+    },
+    applause: () => {
+      const ctx = getCtx();
+      if (!ctx) return;
+      try {
+        const dur = 2.0;
+        const bufSize = Math.floor(ctx.sampleRate * dur);
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+          const env = i < bufSize * 0.15 ? (i / (bufSize * 0.15)) : (1 - (i - bufSize * 0.15) / (bufSize * 0.85));
+          data[i] = (Math.random() * 2 - 1) * env * 0.45;
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1150;
+        filter.Q.value = 0.7;
+        const g = ctx.createGain();
+        g.gain.value = 0.5;
+        src.connect(filter); filter.connect(g); g.connect(ctx.destination);
+        src.start();
+        for (let i = 0; i < 14; i++) {
+          tone(320 + Math.random() * 780, 0.05, 'triangle', 0.05, i * 0.11 + Math.random() * 0.04);
+        }
+      } catch (_) {}
+    },
+    drum: () => {
+      for (let i = 0; i < 14; i++) {
+        tone(115 + (i % 2) * 28, 0.055, 'square', 0.05 + i * 0.008, i * 0.065);
+      }
+      tone(1900, 0.35, 'triangle', 0.12, 0.95);
+    },
+    laugh: () => {
+      for (let i = 0; i < 7; i++) {
+        tone(340 + (i % 2) * 90 + Math.random() * 60, 0.11, 'sine', 0.12, i * 0.12);
+        tone(520 - (i % 3) * 40, 0.09, 'triangle', 0.08, i * 0.12 + 0.03);
+      }
+    },
+    sad: () => {
+      tone(311, 0.22, 'sawtooth', 0.12, 0);
+      tone(293, 0.22, 'sawtooth', 0.12, 0.22);
+      tone(277, 0.22, 'sawtooth', 0.12, 0.44);
+      tone(261, 0.55, 'sawtooth', 0.12, 0.66);
+    }
+  };
+
+  let fxBannerTimer = null;
+  function playFxLocal(key) {
+    const labels = {
+      applause: { txt: '👏 BRAWA!', bad: false, flash: 'gold' },
+      drum: { txt: '🥁 NAPIĘCIE…', bad: false, flash: '' },
+      fanfare: { txt: '📯 FANFARY!', bad: false, flash: 'gold' },
+      sad: { txt: '🎺 OOOOH!', bad: true, flash: 'red' },
+      laugh: { txt: '🤣 HAHAHA!', bad: false, flash: '' },
+      ding: { txt: '🔔 DING!', bad: false, flash: 'gold' },
+      strike: { txt: '❌ BŁĄD!', bad: true, flash: 'red' },
+      confetti: { txt: '🎉 KONFETTI!', bad: false, flash: 'gold' }
+    };
+    if (sfx[key]) sfx[key]();
+    if (key === 'confetti') fireConfetti();
+    const meta = labels[key];
+    if (!meta) return;
+
+    const ban = $('fxBanner');
+    if (ban) {
+      ban.textContent = meta.txt;
+      ban.classList.toggle('fx-bad', meta.bad);
+      ban.classList.add('show');
+      clearTimeout(fxBannerTimer);
+      fxBannerTimer = setTimeout(() => ban.classList.remove('show'), 1450);
+    }
+    const fl = $('fxFlash');
+    if (fl && meta.flash) {
+      fl.className = meta.flash === 'red' ? 'flash-red' : 'flash-gold';
+      setTimeout(() => { fl.className = ''; }, 320);
+    }
+    if (meta.bad) {
+      const gs = $('gameScreen');
+      if (gs && !gs.classList.contains('hidden')) {
+        gs.classList.remove('shake-now');
+        void gs.offsetWidth;
+        gs.classList.add('shake-now');
+      }
+    }
+  }
+
+  function triggerFx(key, broadcast = true) {
+    if (state.role !== 'tv') playFxLocal(key);
+    if (broadcast && state.role !== 'tv') sendSync({ type: 'fx', key });
+  }
+
+  let confettiParts = [];
+  let confettiRaf = null;
+  function fireConfetti() {
+    const c = $('confettiCanvas');
+    if (!c) return;
+    c.width = window.innerWidth;
+    c.height = window.innerHeight;
+    const colors = ['#f5c451', '#22a8ff', '#ff4d4d', '#22d37b', '#c084fc', '#fff'];
+    for (let i = 0; i < 90; i++) {
+      confettiParts.push({
+        x: c.width * 0.5 + (Math.random() - 0.5) * c.width * 0.5,
+        y: c.height * 0.25,
+        vx: (Math.random() - 0.5) * 9,
+        vy: -Math.random() * 7 - 2,
+        s: 6 + Math.random() * 6,
+        col: colors[i % colors.length],
+        life: 90 + Math.random() * 40
+      });
+    }
+    if (!confettiRaf) stepConfetti();
+  }
+  function stepConfetti() {
+    const c = $('confettiCanvas');
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, c.width, c.height);
+    confettiParts = confettiParts.filter((p) => p.life > 0);
+    confettiParts.forEach((p) => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.18;
+      p.life -= 1;
+      ctx.fillStyle = p.col;
+      ctx.fillRect(p.x, p.y, p.s, p.s * 0.7);
+    });
+    if (confettiParts.length > 0) confettiRaf = requestAnimationFrame(stepConfetti);
+    else confettiRaf = null;
+  }
+
+  let toastTimer = null;
+  function showToast(msg, borderColor) {
+    const t = $('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.style.borderColor = borderColor || 'var(--gold)';
+    t.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+  }
+
+  // =========================================================================
+  // 4. ROZMYTE DOPASOWANIE ODPOWIEDZI PL (STEMMER + DAMERAU-LEVENSHTEIN)
+  // =========================================================================
+  function normPl(str) {
+    if (!str) return '';
+    return String(str)
+      .toLowerCase()
+      .replace(/ą/g, 'a').replace(/ć/g, 'c').replace(/ę/g, 'e')
+      .replace(/ł/g, 'l').replace(/ń/g, 'n').replace(/ó/g, 'o')
+      .replace(/ś/g, 's').replace(/[źż]/g, 'z')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\b(to|jest|sa|ten|ta|te|chyba|moze|bedzie|tak|nie|no|eee|yyy|jakis|jakas|jakies|duzo|bardzo|na|w|z|do|od|ze|po|i|lub|albo)\b/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function stemPl(word) {
+    if (!word || word.length <= 3) return word;
+    const suffixes = ['ami', 'ach', 'owi', 'ego', 'emu', 'ymi', 'ich', 'ych', 'cie', 'nia', 'nie', 'owy', 'owa', 'owe', 'ka', 'ki', 'ku', 'ek', 'ak', 'ik', 'em', 'om', 'am', 'ow', 'ie', 'ia', 'iu', 'a', 'e', 'i', 'o', 'u', 'y'];
+    for (const suf of suffixes) {
+      if (word.length - suf.length >= 3 && word.endsWith(suf)) {
+        return word.slice(0, -suf.length);
+      }
+    }
+    return word;
+  }
+
+  function damerauLevenshtein(a, b) {
+    const la = a.length;
+    const lb = b.length;
+    if (la === 0) return lb;
+    if (lb === 0) return la;
+    const d = Array.from({ length: la + 1 }, () => new Array(lb + 1).fill(0));
+    for (let i = 0; i <= la; i++) d[i][0] = i;
+    for (let j = 0; j <= lb; j++) d[0][j] = j;
+    for (let i = 1; i <= la; i++) {
+      for (let j = 1; j <= lb; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        let val = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+          val = Math.min(val, d[i - 2][j - 2] + 1);
+        }
+        d[i][j] = val;
+      }
+    }
+    return d[la][lb];
+  }
+
+  function simScore(a, b) {
+    const maxLen = Math.max(a.length, b.length);
+    return maxLen === 0 ? 1 : 1 - damerauLevenshtein(a, b) / maxLen;
+  }
+
+  function matchAnswer(rawInput, questionObj) {
+    if (!questionObj || !rawInput) return { idx: -1, fuzzy: false, score: 0 };
+    const normIn = normPl(rawInput);
+    if (!normIn) return { idx: -1, fuzzy: false, score: 0 };
+    const inWords = normIn.split(' ').filter(Boolean);
+    const inStems = inWords.map(stemPl);
+
+    let bestIdx = -1;
+    let bestScore = 0;
+    let bestExact = false;
+
+    questionObj.a.forEach((item, idx) => {
+      const candidates = [item.text].concat(item.syn || []);
+      candidates.forEach((cand) => {
+        const normC = normPl(cand);
+        if (!normC) return;
+        if (normIn === normC) {
+          if (1 > bestScore || !bestExact) {
+            bestIdx = idx;
+            bestScore = 1;
+            bestExact = true;
+          }
+          return;
+        }
+        if (normC.length >= 3 && (normIn.includes(normC) || (normC.includes(normIn) && normIn.length >= 4))) {
+          const s = Math.max(0.88, Math.min(normIn.length, normC.length) / Math.max(normIn.length, normC.length));
+          if (s > bestScore) {
+            bestIdx = idx;
+            bestScore = s;
+            bestExact = s >= 0.96;
+          }
+        }
+        const fullSim = simScore(normIn, normC);
+        if (fullSim > bestScore) {
+          bestIdx = idx;
+          bestScore = fullSim;
+          bestExact = false;
+        }
+
+        const cWords = normC.split(' ').filter(Boolean);
+        const cStems = cWords.map(stemPl);
+        let stemHits = 0;
+        for (const ws of inStems) {
+          if (ws.length >= 3 && cStems.some((cs) => cs === ws || simScore(ws, cs) >= 0.78)) stemHits++;
+        }
+        if (stemHits > 0 && (stemHits >= cStems.length || stemHits / Math.max(1, cStems.length) >= 0.5)) {
+          const s = 0.78 + 0.14 * (stemHits / Math.max(cStems.length, inStems.length));
+          if (s > bestScore) {
+            bestIdx = idx;
+            bestScore = s;
+            bestExact = false;
+          }
+        }
+      });
+    });
+
+    const threshold = normIn.length <= 4 ? 0.74 : 0.66;
+    if (bestIdx >= 0 && bestScore >= threshold) {
+      return { idx: bestIdx, fuzzy: !bestExact, score: bestScore };
+    }
+    return { idx: -1, fuzzy: false, score: bestScore };
+  }
+
+  // =========================================================================
+  // 5. SYNCHRONIZACJA 2 EKRANÓW (window.open + postMessage + BroadcastChannel + localStorage)
+  // =========================================================================
+  let bc = null;
+  let tvWinRef = null;
+  try {
+    if (typeof BroadcastChannel !== 'undefined') bc = new BroadcastChannel('familiada_tv_v3');
+  } catch (_) {}
+
+  function setTvStatus(ok) {
+    const t = $('tvConnDotText');
+    if (!t) return;
+    t.textContent = ok ? '● Połączono z oknem TV' : '○ Otwórz okno TV';
+    t.style.color = ok ? '#86efac' : '#cbd5e1';
+  }
+  function sendSync(payload) {
+    try {
+      const msg = Object.assign({ ts: Date.now(), src: state.role }, payload);
+      if (bc) bc.postMessage(msg);
+      safeSet('familiada_tv_state_v3', msg);
+      if (tvWinRef && !tvWinRef.closed) tvWinRef.postMessage(msg, '*');
+      if (window.opener && !window.opener.closed) window.opener.postMessage(msg, '*');
+    } catch (_) {}
+  }
+
+  function buildSnapshot() {
+    const screenName = !$('finaleScreen').classList.contains('hidden')
+      ? 'finale'
+      : (!$('gameScreen').classList.contains('hidden') ? 'game' : 'menu');
+    return {
+      screen: screenName,
+      teams: state.teams.map((t) => ({ name: t.name, colorIdx: t.colorIdx, score: t.score })),
+      roundNum: state.roundNum,
+      multiplier: state.multiplier,
+      poolPts: state.poolPts * state.multiplier * (state.active2x ? 2 : 1),
+      activeTeam: state.activeTeam,
+      strikes: state.strikes,
+      stealMode: state.stealMode,
+      combo: state.combo,
+      question: state.currentQ ? state.currentQ.q : '',
+      board: state.currentQ ? state.currentQ.a.map((a, i) => ({
+        rev: !!state.revealed[i],
+        text: state.revealed[i] ? a.text : '••••••••••',
+        pts: state.revealed[i] ? a.pts : '—',
+        golden: !!state.revealed[i] && i === state.goldenIdx
+      })) : [],
+      foActive: state.fo.active,
+      foPhase: state.fo.phase,
+      foTitle: $('foPhaseTitle') ? $('foPhaseTitle').textContent : '',
+      foReadLabel: $('foReadLabel') ? $('foReadLabel').textContent : '',
+      foCount: $('foCountdownNum') ? $('foCountdownNum').textContent : '',
+      foCountGo: $('foCountdownNum') ? $('foCountdownNum').classList.contains('countdown-go') : false,
+      foAnsTurn: $('foAnsTurnText') ? $('foAnsTurnText').textContent : '',
+      foClock: $('foClockNum') ? $('foClockNum').textContent : '5.0',
+      foClockBar: $('foClockBar') ? $('foClockBar').style.width : '100%',
+      foClockDanger: $('foClock') ? $('foClock').classList.contains('danger') : false,
+      foWinnerLine: $('foWinnerLine') ? $('foWinnerLine').textContent : '',
+      foClassHtml: $('foClassTbody') ? $('foClassTbody').innerHTML : '',
+      foMiniHtml: $('foMiniBoard') ? $('foMiniBoard').innerHTML : '',
+      buzMsT1: $('buzMsT1') ? $('buzMsT1').textContent : '',
+      buzMsT2: $('buzMsT2') ? $('buzMsT2').textContent : '',
+      clockNum: $('mainClockNum') ? $('mainClockNum').textContent : '10.0',
+      clockBar: $('mainClockBar') ? $('mainClockBar').style.width : '100%',
+      clockDanger: $('mainClock') ? $('mainClock').classList.contains('danger') : false,
+      finTotal: state.fin.active ? getFinTotal() : 0,
+      finClock: $('finClockNum') ? $('finClockNum').textContent : '20.0',
+      finClockBar: $('finClockBar') ? $('finClockBar').style.width : '100%',
+      finClockDanger: $('finClock') ? $('finClock').classList.contains('danger') : false,
+      finPlayerLabel: $('finPlayerLabel') ? $('finPlayerLabel').textContent : '',
+      finQuestion: $('finQuestionBox') ? $('finQuestionBox').textContent : '',
+      finDone: state.fin.player === 3,
+      finTbodyHtml: $('finTbody') ? $('finTbody').innerHTML : '',
+      finSummary: !$('finSummaryBanner').classList.contains('hidden') ? $('finSummaryBanner').textContent : ''
+    };
+  }
+
+  function applyTvSnapshot(snap) {
+    if (!snap || state.role !== 'tv') return;
+    $('tvLobbyTeams').textContent = `${snap.teams[0].name} vs ${snap.teams[1].name}`;
+    $('tvLobbyOverlay').classList.toggle('hidden', snap.screen !== 'menu');
+    showScreen(snap.screen === 'menu' ? 'game' : snap.screen);
+    if (snap.teams) {
+      state.teams[0].name = snap.teams[0].name; state.teams[0].colorIdx = snap.teams[0].colorIdx; state.teams[0].score = snap.teams[0].score;
+      state.teams[1].name = snap.teams[1].name; state.teams[1].colorIdx = snap.teams[1].colorIdx; state.teams[1].score = snap.teams[1].score;
+      applyTeamColors();
+    }
+    if (snap.screen === 'game') {
+      $('hudNameT1').textContent = state.teams[0].name;
+      $('hudNameT2').textContent = state.teams[1].name;
+      $('hudScoreT1').textContent = state.teams[0].score;
+      $('hudScoreT2').textContent = state.teams[1].score;
+      $('roundLabel').textContent = `Runda ${snap.roundNum} • ${snap.multiplier}×`;
+      $('poolBadge').textContent = `Pula: ${snap.poolPts}`;
+      $('questionText').textContent = snap.question || '—';
+      $('mainClockNum').textContent = snap.clockNum || '10.0';
+      $('mainClockBar').style.width = snap.clockBar || '100%';
+      $('mainClock').classList.toggle('danger', !!snap.clockDanger);
+      $('stealBanner').classList.toggle('hidden', !snap.stealMode);
+      $('strikesBox').classList.toggle('hidden', !!snap.stealMode);
+      $('turnBadge').textContent = `Kolej: ${state.teams[snap.activeTeam || 0].name}`;
+      [1, 2, 3].forEach((n) => $('sx' + n).classList.toggle('hit', (snap.strikes || 0) >= n));
+      const grid = $('boardGrid');
+      if (grid && Array.isArray(snap.board)) {
+        grid.innerHTML = '';
+        snap.board.forEach((cell, idx) => {
+          const d = document.createElement('div');
+          d.className = 'tile' + (cell.rev ? ' revealed' : '');
+          d.innerHTML = `<div class="tile-rank">${idx + 1}</div><div class="tile-text">${cell.text}${cell.golden ? ' ✨' : ''}</div><div class="tile-pts tabular">${cell.pts}</div>`;
+          grid.appendChild(d);
+        });
+      }
+      $('faceoffOverlay').classList.toggle('hidden', !snap.foActive);
+      if (snap.foActive) {
+        $('foQuestion').textContent = snap.question || '—';
+        $('foPhaseTitle').textContent = snap.foTitle || '';
+        $('foReadLabel').textContent = snap.foReadLabel || '';
+        $('foCountdownNum').textContent = snap.foCount || '';
+        $('foCountdownNum').classList.toggle('countdown-go', !!snap.foCountGo);
+        $('foAnsTurnText').textContent = snap.foAnsTurn || '';
+        $('foClockNum').textContent = snap.foClock || '5.0';
+        $('foClockBar').style.width = snap.foClockBar || '100%';
+        $('foClock').classList.toggle('danger', !!snap.foClockDanger);
+        $('buzNameT1').textContent = state.teams[0].name;
+        $('buzNameT2').textContent = state.teams[1].name;
+        $('buzMsT1').textContent = snap.buzMsT1 || '';
+        $('buzMsT2').textContent = snap.buzMsT2 || '';
+        $('foWinnerLine').textContent = snap.foWinnerLine || '';
+        $('foClassTbody').innerHTML = snap.foClassHtml || '';
+        $('foMiniBoard').innerHTML = snap.foMiniHtml || '';
+        showFoStage(snap.foPhase);
+      }
+    } else if (snap.screen === 'finale') {
+      $('faceoffOverlay').classList.add('hidden');
+      $('finTotalPts').textContent = `${snap.finTotal || 0} / 200`;
+      $('finClockNum').textContent = snap.finClock || '20.0';
+      $('finClockBar').style.width = snap.finClockBar || '100%';
+      $('finClock').classList.toggle('danger', !!snap.finClockDanger);
+      $('finPlayerLabel').textContent = snap.finPlayerLabel || '';
+      $('finQuestionBox').textContent = snap.finQuestion || '';
+      $('finTopHeader').classList.toggle('hidden', !snap.finDone);
+      $('finTbody').innerHTML = snap.finTbodyHtml || '';
+      if (snap.finSummary) {
+        $('finSummaryBanner').textContent = snap.finSummary;
+        $('finSummaryBanner').classList.remove('hidden');
+      } else {
+        $('finSummaryBanner').classList.add('hidden');
+      }
+    }
+  }
+
+  function handleSyncMessage(m) {
+    if (!m || typeof m !== 'object' || m.src === state.role) return;
+    if (m.type === 'ping') {
+      setTvStatus(true);
+      if (state.role === 'pilot' || state.role === 'single') sendSync({ type: 'state', snap: buildSnapshot() });
+      else sendSync({ type: 'pong' });
+    } else if (m.type === 'pong') {
+      setTvStatus(true);
+    } else if (m.type === 'fx' && m.key) {
+      playFxLocal(m.key);
+    } else if (m.type === 'typing') {
+      const tb = $('tvTypingBadge');
+      if (tb && state.role === 'tv') tb.classList.toggle('hidden', !m.active);
+    } else if (m.type === 'state' && m.snap) {
+      applyTvSnapshot(m.snap);
+    }
+  }
+
+  if (bc) bc.addEventListener('message', (ev) => handleSyncMessage(ev.data));
+  window.addEventListener('message', (ev) => handleSyncMessage(ev.data));
+  window.addEventListener('storage', (ev) => {
+    if (ev.key === 'familiada_tv_state_v3' && ev.newValue) {
+      try { handleSyncMessage(JSON.parse(ev.newValue)); } catch (_) {}
+    }
+  });
+
+  function applyRole(role) {
+    state.role = role;
+    document.body.classList.toggle('role-tv', role === 'tv');
+    document.body.classList.toggle('role-pilot', role === 'pilot');
+    const lbl = { single: 'Tryb widoku: Normalny', tv: 'Tryb widoku: Ekran TV', pilot: 'Tryb widoku: Pilot prowadzącego' };
+    const chip = $('menuModeChip');
+    if (chip) chip.textContent = '• ' + (lbl[role] || lbl.single);
+    if (role === 'tv') {
+      $('tvLobbyOverlay').classList.remove('hidden');
+      sendSync({ type: 'ping' });
+    } else {
+      $('tvLobbyOverlay').classList.add('hidden');
+    }
+    renderPilotBar();
+  }
+
+  // =========================================================================
+  // 6. RENDEROWANIE MENU & KOLORÓW
+  // =========================================================================
+  function applyTeamColors() {
+    const c1 = PALETTE[state.teams[0].colorIdx] || PALETTE[0];
+    const c2 = PALETTE[state.teams[1].colorIdx] || PALETTE[1];
+    const r = document.documentElement.style;
+    r.setProperty('--t1', c1.hex); r.setProperty('--t1-dark', c1.dark); r.setProperty('--t1-glow', c1.glow);
+    r.setProperty('--t2', c2.hex); r.setProperty('--t2-dark', c2.dark); r.setProperty('--t2-glow', c2.glow);
+
+    $('menuBoxT1').style.borderColor = c1.hex;
+    $('menuBoxT2').style.borderColor = c2.hex;
+    $('scoreCardT1').style.borderColor = c1.hex;
+    $('scoreCardT2').style.borderColor = c2.hex;
+    $('progT1').style.background = c1.hex;
+    $('progT2').style.background = c2.hex;
+    $('btnBuzzerT1').style.background = `linear-gradient(180deg, ${c1.hex}, ${c1.dark})`;
+    $('btnBuzzerT2').style.background = `linear-gradient(180deg, ${c2.hex}, ${c2.dark})`;
+  }
+
+  function renderPalettes() {
+    [0, 1].forEach((ti) => {
+      const box = $(ti === 0 ? 'paletteT1' : 'paletteT2');
+      box.innerHTML = '';
+      PALETTE.forEach((p, pi) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'swatch' + (state.teams[ti].colorIdx === pi ? ' active' : '');
+        b.style.background = p.hex;
+        b.addEventListener('click', () => {
+          state.teams[ti].colorIdx = pi;
+          applyTeamColors();
+          renderPalettes();
+        });
+        box.appendChild(b);
+      });
+    });
+  }
+
+  function renderCategoryChips() {
+    const row = $('categoryChips');
+    row.innerHTML = '';
+    CATEGORIES.forEach((cat) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip' + (state.category === cat.id ? ' active' : '');
+      const cnt = cat.id === 'all' ? getAllQuestions().length : getAllQuestions().filter((q) => q.cat === cat.id).length;
+      btn.textContent = `${cat.icon} ${cat.name} (${cnt})`;
+      btn.addEventListener('click', () => {
+        state.category = cat.id;
+        renderCategoryChips();
+        updatePoolLabel();
+      });
+      row.appendChild(btn);
+    });
+  }
+
+  function updatePoolLabel() {
+    const pool = getFilteredPool();
+    $('poolCountLabel').textContent = `Dostępne: ${pool.length} pytań`;
+  }
+
+  function renderCustomQList() {
+    const list = getCustomQuestions();
+    const box = $('customQList');
+    if (!box) return;
+    if (!list.length) { box.innerHTML = '<div style="color:var(--muted);">Brak własnych pytań.</div>'; return; }
+    box.innerHTML = list.map((q) => `<div class="info-box"><b>${q.q}</b> (${q.a.length} odp.)</div>`).join('');
+  }
+
+  // =========================================================================
+  // 7. MECHANIKA RUNDY, TABLICY I POJEDYNKU „BECZKA”
+  // =========================================================================
+  function showScreen(name) {
+    $('menuScreen').classList.toggle('hidden', name !== 'menu');
+    $('gameScreen').classList.toggle('hidden', name !== 'game');
+    $('finaleScreen').classList.toggle('hidden', name !== 'finale');
+    document.body.classList.toggle('in-game', name !== 'menu');
+  }
+
+  function pickQuestion() {
+    const pool = getFilteredPool();
+    let avail = pool.filter((q) => !state.usedIds.has(q.id));
+    if (!avail.length) {
+      state.usedIds.clear();
+      avail = pool.slice();
+    }
+    const q = avail[Math.floor(Math.random() * avail.length)];
+    state.usedIds.add(q.id);
+    return q;
+  }
+
+  function getRaceTarget() {
+    const map = { race200: 200, race300: 300, race400: 400, race600: 600 };
+    return map[state.mode] || 0;
+  }
+
+  function startNewGame() {
+    state.teams[0].name = $('team1Name').value.trim() || 'Niebiescy';
+    state.teams[1].name = $('team2Name').value.trim() || 'Czerwoni';
+    state.teams[0].score = 0; state.teams[0].token2x = true;
+    state.teams[1].score = 0; state.teams[1].token2x = true;
+    state.roundNum = 1;
+    state.usedIds.clear();
+    applyTeamColors();
+
+    if (state.mode === 'finaleOnly') {
+      startFinale();
+      return;
+    }
+    showScreen('game');
+    startRound();
+  }
+
+  function startRound() {
+    state.currentQ = pickQuestion();
+    state.revealed = new Array(state.currentQ.a.length).fill(false);
+    state.poolPts = 0;
+    state.strikes = 0;
+    state.stealMode = false;
+    state.stealUndoSnapshot = null;
+    state.lastMissedText = '';
+    state.combo = 0;
+    state.active2x = false;
+    state.multiplier = state.roundNum >= 4 ? 3 : (state.roundNum === 3 ? 2 : 1);
+    state.goldenIdx = state.goldenEnabled ? Math.floor(Math.random() * state.currentQ.a.length) : -1;
+    $('btnManualAccept').classList.add('hidden');
+    $('btnUndoSteal').classList.add('hidden');
+    renderGameHUD();
+    renderBoard();
+    renderPilotBar();
+    openFaceoff();
+    sendSync({ type: 'state', snap: buildSnapshot() });
+  }
+
+  function renderGameHUD() {
+    $('hudNameT1').textContent = state.teams[0].name;
+    $('hudNameT2').textContent = state.teams[1].name;
+    $('hudScoreT1').textContent = state.teams[0].score;
+    $('hudScoreT2').textContent = state.teams[1].score;
+    const target = getRaceTarget();
+    $('progT1').style.width = target ? `${Math.min(100, (state.teams[0].score / target) * 100)}%` : '0%';
+    $('progT2').style.width = target ? `${Math.min(100, (state.teams[1].score / target) * 100)}%` : '0%';
+
+    $('scoreCardT1').classList.toggle('active-turn', state.activeTeam === 0 && !state.fo.active);
+    $('scoreCardT2').classList.toggle('active-turn', state.activeTeam === 1 && !state.fo.active);
+
+    $('roundLabel').textContent = `Runda ${state.roundNum} • ${state.multiplier}×`;
+    $('poolBadge').textContent = `Pula: ${state.poolPts * state.multiplier * (state.active2x ? 2 : 1)}`;
+    $('questionText').textContent = state.currentQ ? state.currentQ.q : '—';
+    $('turnBadge').textContent = `Kolej: ${state.teams[state.activeTeam].name}`;
+
+    const cb = $('comboBadge');
+    if (state.combo >= 2) { cb.textContent = `🔥 Seria ×${state.combo}`; cb.classList.remove('hidden'); }
+    else cb.classList.add('hidden');
+
+    $('stealBanner').classList.toggle('hidden', !state.stealMode);
+    $('strikesBox').classList.toggle('hidden', state.stealMode);
+    [1, 2, 3].forEach((n) => $('sx' + n).classList.toggle('hit', state.strikes >= n));
+
+    $('btnToken2x').disabled = !state.teams[state.activeTeam].token2x || state.active2x;
+  }
+
+  function renderBoard() {
+    const grid = $('boardGrid');
+    if (!state.currentQ) return;
+    grid.innerHTML = '';
+    state.currentQ.a.forEach((ans, idx) => {
+      const rev = state.revealed[idx];
+      const div = document.createElement('div');
+      div.className = 'tile' + (rev ? ' revealed' : '');
+      const goldenMark = rev && idx === state.goldenIdx ? ' ✨' : '';
+      div.innerHTML = `
+        <div class="tile-rank">${idx + 1}</div>
+        <div class="tile-text">${rev ? ans.text + goldenMark : '••••••••••'}</div>
+        <div class="tile-pts tabular">${rev ? ans.pts : '—'}</div>
+      `;
+      grid.appendChild(div);
+    });
+  }
+
+  function renderPilotBar() {
+    const box = $('pilotAnswersBox');
+    if (!box || !state.currentQ) return;
+    box.innerHTML = state.currentQ.a.map((a, i) => `
+      <span style="padding:2px 6px;border-radius:6px;background:rgba(255,255,255,0.08);">
+        <b>#${i + 1}</b> ${a.text} (${a.pts})
+      </span>
+    `).join('');
+  }
+
+  // POJEDYNEK „BECZKA”
+  function openFaceoff() {
+    const fo = state.fo;
+    fo.active = true;
+    fo.entries = [];
+    fo.showAllMini = state.autoRevealFaceoff;
+    $('buzNameT1').textContent = state.teams[0].name;
+    $('buzNameT2').textContent = state.teams[1].name;
+    $('foQuestion').textContent = state.currentQ.q;
+    $('foCountdownNum').classList.remove('countdown-go');
+    $('faceoffOverlay').classList.remove('hidden');
+
+    if (state.readTimeSec > 0) {
+      fo.phase = 'read';
+      fo.ms = state.readTimeSec * 1000;
+      $('foPhaseTitle').textContent = 'Zapoznanie z pytaniem';
+      $('foReadLabel').textContent = 'Przeczytajcie uważnie pytanie…';
+      $('foCountdownNum').textContent = String(state.readTimeSec);
+      $('buzMsT1').textContent = 'Czekaj na 3-2-1';
+      $('buzMsT2').textContent = 'Czekaj na 3-2-1';
+      showFoStage('read');
+    } else {
+      startFoCountdown321();
+    }
+    state.clockPaused = false;
+    state.lastFrame = performance.now();
+    startMainLoop();
+    sendSync({ type: 'state', snap: buildSnapshot() });
+  }
+
+  function showFoStage(stage) {
+    const showReadAndBuzzers = (stage === 'read' || stage === 'countdown' || stage === 'buzzer');
+    $('foReadStage').classList.toggle('hidden', !showReadAndBuzzers);
+    $('foBuzzerStage').classList.toggle('hidden', !showReadAndBuzzers);
+    $('foAnswerStage').classList.toggle('hidden', stage !== 'answer');
+    $('foRetryStage').classList.toggle('hidden', stage !== 'retry');
+    $('foDecisionStage').classList.toggle('hidden', stage !== 'decision');
+
+    const buzzWrap = $('foBuzzerStage');
+    const b1 = $('btnBuzzerT1');
+    const b2 = $('btnBuzzerT2');
+    const hint = $('foBuzzerHint');
+    buzzWrap.classList.remove('buzzers-locked', 'buzzers-ready', 'buzzers-live');
+
+    if (stage === 'read') {
+      buzzWrap.classList.add('buzzers-locked');
+      if (hint) hint.textContent = 'Po zakończeniu czasu zapoznania rozpocznie się odliczanie 3-2-1';
+    } else if (stage === 'countdown') {
+      buzzWrap.classList.add('buzzers-ready');
+      if (hint) hint.textContent = 'Trzymajcie rękę nad grzybkiem — po 1 uderzajcie! (Q / P)';
+    } else if (stage === 'buzzer') {
+      buzzWrap.classList.add('buzzers-live');
+      if (hint) hint.textContent = '🚨 TERAZ! Która drużyna pierwsza uderzy w grzybek? (Q / P)';
+    }
+
+    b1.setAttribute('aria-disabled', stage === 'read' ? 'true' : 'false');
+    b2.setAttribute('aria-disabled', stage === 'read' ? 'true' : 'false');
+  }
+
+  function startFoCountdown321() {
+    state.fo.phase = 'countdown';
+    state.fo.ms = 3000;
+    state.lastTickSec = 99;
+    $('foPhaseTitle').textContent = 'Przygotujcie ręce nad grzybkami!';
+    $('foReadLabel').textContent = 'Kto pierwszy po 1, ten odpowiada!';
+    $('foCountdownNum').textContent = '3';
+    $('foCountdownNum').classList.remove('countdown-go');
+    $('buzMsT1').textContent = 'GOTOWI [Q]';
+    $('buzMsT2').textContent = 'GOTOWI [P]';
+    showFoStage('countdown');
+    sendSync({ type: 'state', snap: buildSnapshot() });
+  }
+
+  function openFoBuzzer() {
+    state.fo.phase = 'buzzer';
+    state.fo.openTs = performance.now();
+    $('foPhaseTitle').textContent = '🚨 UDERZCIE W GRZYBEK!';
+    $('foReadLabel').textContent = 'Buzzer aktywny — kto pierwszy, ten odpowiada!';
+    $('foCountdownNum').textContent = 'START!';
+    $('foCountdownNum').classList.add('countdown-go');
+    $('buzMsT1').textContent = 'TERAZ! [Q]';
+    $('buzMsT2').textContent = 'TERAZ! [P]';
+    showFoStage('buzzer');
+    sfx.buzz();
+    sendSync({ type: 'state', snap: buildSnapshot() });
+  }
+
+  function handleBuzzerHit(teamIdx) {
+    const fo = state.fo;
+    if (!fo.active) return;
+    if (fo.phase === 'read') {
+      showToast('⏳ Najpierw zapoznajcie się z pytaniem — zaraz odliczanie 3-2-1!', 'var(--gold)');
+      return;
+    }
+    if (fo.phase === 'countdown') {
+      showToast(`⚠️ Falstart! ${state.teams[teamIdx].name} — poczekajcie do końca 3-2-1!`, '#f59e0b');
+      sfx.strike();
+      return;
+    }
+    if (fo.phase !== 'buzzer') return;
+    const ms = Math.round(performance.now() - fo.openTs);
+    fo.firstTeam = teamIdx;
+    fo.secondTeam = teamIdx === 0 ? 1 : 0;
+    fo.curTeam = teamIdx;
+    $(teamIdx === 0 ? 'buzMsT1' : 'buzMsT2').textContent = `${ms} ms ⚡`;
+    $(fo.secondTeam === 0 ? 'buzMsT1' : 'buzMsT2').textContent = 'Za późno';
+    sfx.ding();
+    startFoAnswer(teamIdx, ms);
+  }
+
+  function startFoAnswer(teamIdx, reactionMs) {
+    const fo = state.fo;
+    fo.phase = 'answer';
+    fo.curTeam = teamIdx;
+    fo.ms = 5000;
+    fo.maxMs = 5000;
+    fo.curReactionMs = reactionMs || 0;
+    state.lastTickSec = 99;
+    $('foClock').classList.remove('danger');
+    $('foClockNum').textContent = '5.0';
+    $('foClockBar').style.width = '100%';
+    $('foPhaseTitle').textContent = `Pojedynek — ${state.teams[teamIdx].name}`;
+    $('foAnsTurnText').textContent = reactionMs
+      ? `${state.teams[teamIdx].name} odpowiada (${reactionMs} ms) — 5.0s!`
+      : `${state.teams[teamIdx].name} odpowiada (5.0s)!`;
+    $('foAnswerInput').value = '';
+    showFoStage('answer');
+    sendSync({ type: 'state', snap: buildSnapshot() });
+    setTimeout(() => { try { $('foAnswerInput').focus(); } catch (_) {} }, 50);
+  }
+
+  function submitFoAnswer(forcedMiss = false) {
+    const fo = state.fo;
+    if (fo.phase !== 'answer') return;
+    const raw = forcedMiss ? '—' : $('foAnswerInput').value.trim();
+    const res = forcedMiss ? { idx: -1 } : matchAnswer(raw, state.currentQ);
+    let rank = 0;
+    let pts = 0;
+    let text = raw || '(brak czasu)';
+
+    if (res.idx >= 0 && !state.revealed[res.idx]) {
+      rank = res.idx + 1;
+      pts = state.currentQ.a[res.idx].pts;
+      text = state.currentQ.a[res.idx].text;
+      state.revealed[res.idx] = true;
+      state.poolPts += pts;
+      renderBoard();
+      if (state.autoSfxTv) triggerFx('ding'); else sfx.ding();
+    } else {
+      if (state.autoSfxTv) triggerFx('strike'); else sfx.strike();
+    }
+
+    fo.entries.push({ team: fo.curTeam, text, rank, pts, ms: fo.curReactionMs });
+
+    if (rank === 1) {
+      showFoDecision(fo.curTeam, '🏆 Trafiono odpowiedź #1! Bez kontry.');
+      return;
+    }
+
+    if (fo.entries.length === 1) {
+      const opp = fo.curTeam === 0 ? 1 : 0;
+      const targetMsg = rank > 0 ? `Kontra! Trzeba przebić #${rank} (${pts} pkt)!` : 'Pudło! Szansa na kontrę!';
+      showToast(targetMsg, 'var(--gold)');
+      startFoAnswer(opp, 0);
+      return;
+    }
+
+    // Po 2 odpowiedziach
+    const e1 = fo.entries[0];
+    const e2 = fo.entries[1];
+    if (e1.pts === 0 && e2.pts === 0) {
+      fo.phase = 'retry';
+      $('foPhaseTitle').textContent = 'Podwójne pudło!';
+      showFoStage('retry');
+      sendSync({ type: 'state', snap: buildSnapshot() });
+    } else if (e2.pts > e1.pts) {
+      showFoDecision(e2.team, `${state.teams[e2.team].name} wygrywają kontrą!`);
+    } else {
+      showFoDecision(e1.team, `${state.teams[e1.team].name} wygrywają pojedynek!`);
+    }
+  }
+
+  function showFoDecision(winnerTeam, msg) {
+    const fo = state.fo;
+    fo.phase = 'decision';
+    fo.winnerTeam = winnerTeam;
+    $('foPhaseTitle').textContent = 'Klasyfikacja pojedynku i decyzja';
+    $('foWinnerLine').textContent = msg;
+    const sorted = fo.entries.slice().sort((a, b) => b.pts - a.pts);
+    $('foClassTbody').innerHTML = sorted.map((e) => `
+      <tr>
+        <td style="font-weight:900;color:${PALETTE[state.teams[e.team].colorIdx].hex};">${state.teams[e.team].name}</td>
+        <td>${e.text}</td>
+        <td><b>${e.rank ? '#' + e.rank : '—'}</b></td>
+        <td style="color:var(--gold);font-weight:900;">${e.pts}</td>
+        <td style="color:var(--muted);">${e.ms ? e.ms + ' ms' : 'kontra'}</td>
+      </tr>
+    `).join('');
+    renderFoMiniBoard();
+    showFoStage('decision');
+    sendSync({ type: 'state', snap: buildSnapshot() });
+  }
+
+  function renderFoMiniBoard() {
+    const box = $('foMiniBoard');
+    box.innerHTML = '';
+    state.currentQ.a.forEach((a, i) => {
+      const show = state.fo.showAllMini || state.revealed[i];
+      const div = document.createElement('div');
+      div.style.cssText = 'display:flex;justify-content:space-between;padding:4px 8px;border-radius:8px;background:rgba(4,9,24,0.75);border:1px solid rgba(255,255,255,0.12);';
+      div.innerHTML = `<span><b>#${i + 1}</b> ${show ? a.text : '••••••'}</span><b style="color:var(--gold);">${show ? a.pts : '—'}</b>`;
+      box.appendChild(div);
+    });
+    $('btnFoToggleBoard').textContent = state.fo.showAllMini ? '🙈 Ukryj nieodgadnięte' : '👁️ Pokaż wszystkie odpowiedzi';
+  }
+
+  function beginMainRound(startingTeam) {
+    state.fo.active = false;
+    $('faceoffOverlay').classList.add('hidden');
+    state.activeTeam = startingTeam;
+    state.origTeam = startingTeam;
+    state.strikes = 0;
+    state.stealMode = false;
+    resetMainClock();
+    renderGameHUD();
+    renderBoard();
+    sendSync({ type: 'state', snap: buildSnapshot() });
+    state.lastFrame = performance.now();
+    startMainLoop();
+    setTimeout(() => { try { $('answerInput').focus(); } catch (_) {} }, 60);
+  }
+
+  function resetMainClock() {
+    if (state.ansTimeSec <= 0) {
+      state.clockMs = 0;
+      state.clockMaxMs = 0;
+    } else {
+      state.clockMs = state.ansTimeSec * 1000;
+      state.clockMaxMs = state.ansTimeSec * 1000;
+    }
+    state.lastTickSec = 99;
+    updateMainClockUI();
+  }
+
+  function updateMainClockUI() {
+    const clk = $('mainClock');
+    if (state.ansTimeSec <= 0) {
+      $('mainClockNum').textContent = '∞';
+      $('mainClockBar').style.width = '100%';
+      clk.classList.remove('danger');
+      return;
+    }
+    $('mainClockNum').textContent = Math.max(0, state.clockMs / 1000).toFixed(1);
+    $('mainClockBar').style.width = `${Math.max(0, (state.clockMs / state.clockMaxMs) * 100)}%`;
+    clk.classList.toggle('danger', state.clockMs <= 4000 && !state.clockPaused);
+  }
+
+  // ODPOWIEDZI W RUNDZIE GŁÓWNEJ
+  function submitMainAnswer(rawText) {
+    if (state.fo.active || state.fin.active) return;
+    const raw = (rawText !== undefined ? rawText : $('answerInput').value).trim();
+    $('answerInput').value = '';
+    sendSync({ type: 'typing', active: false });
+    if (!raw) return;
+
+    const res = matchAnswer(raw, state.currentQ);
+    if (res.idx >= 0) {
+      if (state.revealed[res.idx]) {
+        showToast('Ta odpowiedź jest już na tablicy!', 'var(--gold)');
+        return;
+      }
+      if (res.fuzzy) showToast(`≈ Zaliczono jako: ${state.currentQ.a[res.idx].text}`, '#22d37b');
+      revealAnswerIndex(res.idx);
+    } else {
+      state.lastMissedText = raw;
+      $('btnManualAccept').classList.remove('hidden');
+      registerStrike();
+    }
+  }
+
+  function revealAnswerIndex(idx) {
+    if (state.revealed[idx]) return;
+    state.revealed[idx] = true;
+    const ans = state.currentQ.a[idx];
+    state.poolPts += ans.pts;
+    state.combo += 1;
+    $('btnManualAccept').classList.add('hidden');
+
+    if (idx === state.goldenIdx) {
+      state.teams[state.activeTeam].score += 50;
+      showToast('✨ ZŁOTE HASŁO! +50 pkt bonus!', 'var(--gold)');
+      if (state.autoSfxTv) triggerFx('confetti');
+      else { sfx.ding(); fireConfetti(); }
+    } else if (state.autoSfxTv) {
+      triggerFx('ding');
+    } else {
+      sfx.ding();
+    }
+
+    renderBoard();
+    renderGameHUD();
+
+    if (state.stealMode) {
+      awardPoolTo(state.activeTeam, '🎯 PRZEJĘCIE UDANE!');
+      return;
+    }
+
+    if (state.revealed.every(Boolean)) {
+      awardPoolTo(state.activeTeam, '🏆 CAŁA TABLICA ODKRYTA!');
+      return;
+    }
+
+    resetMainClock();
+    sendSync({ type: 'state', snap: buildSnapshot() });
+  }
+
+  function registerStrike() {
+    if (state.autoSfxTv) triggerFx('strike'); else sfx.strike();
+    state.combo = 0;
+
+    if (state.stealMode) {
+      state.stealUndoSnapshot = {
+        activeTeam: state.activeTeam,
+        origTeam: state.origTeam,
+        awardedPts: state.poolPts * state.multiplier * (state.active2x ? 2 : 1)
+      };
+      $('btnUndoSteal').classList.remove('hidden');
+      awardPoolTo(state.origTeam, '❌ Pudło w przejęciu! Punkty dla rywali.');
+      return;
+    }
+
+    state.strikes += 1;
+    renderGameHUD();
+    if (state.strikes >= 3) {
+      state.stealMode = true;
+      state.activeTeam = state.origTeam === 0 ? 1 : 0;
+      showToast(`🚨 PRZEJĘCIE! ${state.teams[state.activeTeam].name} mają 1/1 próbę!`, '#fb7185');
+      resetMainClock();
+      renderGameHUD();
+    } else {
+      resetMainClock();
+    }
+    sendSync({ type: 'state', snap: buildSnapshot() });
+  }
+
+  function awardPoolTo(teamIdx, reason) {
+    const total = state.poolPts * state.multiplier * (state.active2x ? 2 : 1);
+    state.teams[teamIdx].score += total;
+    state.revealed = state.revealed.map(() => true);
+    state.stealMode = false;
+    state.clockPaused = true;
+    renderBoard();
+    renderGameHUD();
+    if (state.autoSfxTv) { triggerFx('fanfare'); triggerFx('applause'); triggerFx('confetti'); }
+    else { sfx.fanfare(); fireConfetti(); }
+    sendSync({ type: 'state', snap: buildSnapshot() });
+    showToast(`${reason} +${total} pkt → ${state.teams[teamIdx].name}`, '#22d37b');
+  }
+
+  function nextRoundOrEnd() {
+    const target = getRaceTarget();
+    if (target && (state.teams[0].score >= target || state.teams[1].score >= target)) {
+      startFinale();
+      return;
+    }
+    if (state.mode === 'rounds3' && state.roundNum >= 3) { startFinale(); return; }
+    if (state.mode === 'rounds5' && state.roundNum >= 5) { startFinale(); return; }
+    state.roundNum += 1;
+    startRound();
+  }
+
+  // =========================================================================
+  // 8. FINAŁ (SZYBKIE PIENIĄDZE DO 200 PKT)
+  // =========================================================================
+  function startFinale() {
+    state.fo.active = false;
+    $('faceoffOverlay').classList.add('hidden');
+    state.fin = {
+      active: true,
+      player: 0,
+      qs: [],
+      p1Ans: [],
+      p2Ans: [],
+      curIdx: 0,
+      ms: 20000,
+      maxMs: 20000,
+      running: false,
+      showTop23: false
+    };
+    const pool = getFilteredPool().slice();
+    for (let i = 0; i < 5; i++) {
+      const q = pool.length ? pool.splice(Math.floor(Math.random() * pool.length), 1)[0] : BUILTIN_Q[i];
+      state.fin.qs.push(q);
+      state.fin.p1Ans.push({ text: '', pts: 0, rank: 0 });
+      state.fin.p2Ans.push({ text: '', pts: 0, rank: 0 });
+    }
+    $('finTopHeader').classList.add('hidden');
+    $('finSummaryBanner').classList.add('hidden');
+    $('btnFinStartP1').classList.remove('hidden');
+    $('btnFinStartP2').classList.add('hidden');
+    $('btnFinNewGame').classList.add('hidden');
+    $('finQuestionBox').textContent = 'Naciśnij START, aby rozpocząć turę Gracza 1 (20s)';
+    showScreen('finale');
+    renderFinaleTable();
+    updateFinClockUI();
+    sendSync({ type: 'state', snap: buildSnapshot() });
+  }
+
+  function startFinPlayer(pNum) {
+    const f = state.fin;
+    f.player = pNum;
+    f.curIdx = 0;
+    f.ms = pNum === 1 ? 20000 : 25000;
+    f.maxMs = f.ms;
+    f.running = true;
+    state.lastTickSec = 99;
+    $('finPlayerLabel').textContent = pNum === 1 ? 'Gracz 1 (20s)' : 'Gracz 2 (25s)';
+    $('btnFinStartP1').classList.add('hidden');
+    $('btnFinStartP2').classList.add('hidden');
+    $('finQuestionBox').textContent = f.qs[0].q;
+    $('finInput').value = '';
+    setTimeout(() => { try { $('finInput').focus(); } catch (_) {} }, 50);
+    state.lastFrame = performance.now();
+    startMainLoop();
+    sendSync({ type: 'state', snap: buildSnapshot() });
+  }
+
+  function submitFinAnswer(isPass = false) {
+    const f = state.fin;
+    if (!f.running) return;
+    const raw = isPass ? '—' : $('finInput').value.trim();
+    $('finInput').value = '';
+    const q = f.qs[f.curIdx];
+    const res = isPass ? { idx: -1 } : matchAnswer(raw, q);
+
+    if (f.player === 2 && res.idx >= 0) {
+      const p1a = f.p1Ans[f.curIdx];
+      if (p1a && p1a.rank === res.idx + 1) {
+        showToast('🔁 Ta odpowiedź już padła u Gracza 1! Podaj inną!', '#f59e0b');
+        if (state.autoSfxTv) triggerFx('strike'); else sfx.strike();
+        return;
+      }
+    }
+
+    const entry = {
+      text: isPass ? 'PAS' : (res.idx >= 0 ? q.a[res.idx].text : (raw || '—')),
+      pts: res.idx >= 0 ? q.a[res.idx].pts : 0,
+      rank: res.idx >= 0 ? res.idx + 1 : 0
+    };
+    if (f.player === 1) f.p1Ans[f.curIdx] = entry;
+    else f.p2Ans[f.curIdx] = entry;
+
+    if (entry.pts > 0) {
+      if (state.autoSfxTv) triggerFx('ding'); else sfx.ding();
+    } else {
+      if (state.autoSfxTv) triggerFx('strike'); else sfx.strike();
+    }
+    f.curIdx += 1;
+    renderFinaleTable();
+
+    if (f.curIdx >= 5) {
+      endFinPlayer();
+    } else {
+      $('finQuestionBox').textContent = f.qs[f.curIdx].q;
+      sendSync({ type: 'state', snap: buildSnapshot() });
+    }
+  }
+
+  function endFinPlayer() {
+    const f = state.fin;
+    f.running = false;
+    if (f.player === 1) {
+      $('finQuestionBox').textContent = 'Koniec tury Gracza 1! Teraz Gracz 2 (25s).';
+      $('btnFinStartP2').classList.remove('hidden');
+    } else {
+      f.player = 3;
+      $('finTopHeader').classList.remove('hidden');
+      $('btnFinNewGame').classList.remove('hidden');
+      const total = getFinTotal();
+      const maxPool = f.qs.reduce((acc, q) => acc + q.a[0].pts + (q.a[1] ? q.a[1].pts : 0), 0);
+      const won = total >= 200;
+      $('finQuestionBox').textContent = won ? '🏆 WYGRANA! Zdobyto 200+ pkt w Finale!' : 'Koniec Finału — zobaczcie odpowiedzi TOP #1!';
+      const ban = $('finSummaryBanner');
+      ban.textContent = `Wynik Finału: ${total} / 200 pkt (maks. pula z #1+#2: ${maxPool} pkt) — ${won ? 'WIELKA WYGRANA!' : 'Spróbujcie jeszcze raz!'}`;
+      ban.classList.remove('hidden');
+      if (won) {
+        if (state.autoSfxTv) { triggerFx('fanfare'); triggerFx('applause'); triggerFx('confetti'); }
+        else { sfx.fanfare(); fireConfetti(); }
+      } else {
+        if (state.autoSfxTv) triggerFx('sad'); else sfx.sad();
+      }
+      renderFinaleTable();
+    }
+    sendSync({ type: 'state', snap: buildSnapshot() });
+  }
+
+  function getFinTotal() {
+    const f = state.fin;
+    let s = 0;
+    for (let i = 0; i < 5; i++) s += (f.p1Ans[i].pts || 0) + (f.p2Ans[i].pts || 0);
+    return s;
+  }
+
+  function updateFinClockUI() {
+    const f = state.fin;
+    $('finClockNum').textContent = Math.max(0, f.ms / 1000).toFixed(1);
+    $('finClockBar').style.width = `${Math.max(0, (f.ms / f.maxMs) * 100)}%`;
+    $('finClock').classList.toggle('danger', f.running && f.ms <= 6000);
+    $('finTotalPts').textContent = `${getFinTotal()} / 200`;
+  }
+
+  function renderFinaleTable() {
+    const f = state.fin;
+    const done = f.player === 3;
+    $('finTbody').innerHTML = f.qs.map((q, i) => {
+      const a1 = f.p1Ans[i];
+      const a2 = f.p2Ans[i];
+      const fmt = (a) => {
+        if (!a || !a.text) return '—';
+        return `${a.text} <b style="color:var(--gold);">(${a.pts})</b>${a.rank === 1 ? '<span class="badge-top1">#1</span>' : ''}`;
+      };
+      const topHtml = done
+        ? `<td><b>#1 ${q.a[0].text} (${q.a[0].pts})</b>${f.showTop23 ? `<br><span style="color:var(--muted);font-size:11px;">#2 ${q.a[1] ? q.a[1].text + ' (' + q.a[1].pts + ')' : '—'} • #3 ${q.a[2] ? q.a[2].text + ' (' + q.a[2].pts + ')' : '—'}</span>` : ''}</td>`
+        : '';
+      return `<tr>
+        <td><b>${i + 1}</b></td>
+        <td>${q.q}</td>
+        <td>${fmt(a1)}</td>
+        <td>${fmt(a2)}</td>
+        ${topHtml}
+      </tr>`;
+    }).join('');
+    updateFinClockUI();
+  }
+
+  // =========================================================================
+  // 9. PĘTLA ZEGARA (RAF)
+  // =========================================================================
+  let loopRaf = null;
+  function startMainLoop() {
+    if (loopRaf) return;
+    state.lastFrame = performance.now();
+    loopRaf = requestAnimationFrame(tickLoop);
+  }
+  function tickLoop(now) {
+    const dt = Math.min(200, Math.max(0, now - state.lastFrame));
+    state.lastFrame = now;
+
+    if (state.role !== 'tv') {
+      if (state.fo.active && !state.clockPaused) {
+        if (state.fo.phase === 'read') {
+          state.fo.ms -= dt;
+          $('foCountdownNum').textContent = Math.max(1, Math.ceil(state.fo.ms / 1000));
+          if (state.fo.ms <= 0) startFoCountdown321();
+        } else if (state.fo.phase === 'countdown') {
+          state.fo.ms -= dt;
+          const sec = Math.max(1, Math.ceil(state.fo.ms / 1000));
+          $('foCountdownNum').textContent = sec;
+          if (sec !== state.lastTickSec) { state.lastTickSec = sec; sfx.tick(); }
+          if (state.fo.ms <= 0) openFoBuzzer();
+        } else if (state.fo.phase === 'answer') {
+          state.fo.ms = Math.max(0, state.fo.ms - dt);
+          $('foClockNum').textContent = (state.fo.ms / 1000).toFixed(1);
+          $('foClockBar').style.width = `${(state.fo.ms / state.fo.maxMs) * 100}%`;
+          $('foClock').classList.toggle('danger', state.fo.ms <= 2500);
+          if (state.fo.ms <= 2500) {
+            const s = Math.ceil(state.fo.ms / 1000);
+            if (s !== state.lastTickSec && s > 0) { state.lastTickSec = s; sfx.tick(); }
+          }
+          if (state.fo.ms <= 0) submitFoAnswer(true);
+        }
+      } else if (state.fin.active && state.fin.running) {
+        state.fin.ms = Math.max(0, state.fin.ms - dt);
+        updateFinClockUI();
+        if (state.fin.ms <= 6000) {
+          const s = Math.ceil(state.fin.ms / 1000);
+          if (s !== state.lastTickSec && s > 0) { state.lastTickSec = s; sfx.tick(); }
+        }
+        if (state.fin.ms <= 0) endFinPlayer();
+      } else if (!state.fo.active && !state.fin.active && !state.clockPaused && state.ansTimeSec > 0 && state.currentQ) {
+        state.clockMs = Math.max(0, state.clockMs - dt);
+        updateMainClockUI();
+        if (state.clockMs <= 4000 && state.clockMs > 0) {
+          const s = Math.ceil(state.clockMs / 1000);
+          if (s !== state.lastTickSec) { state.lastTickSec = s; sfx.tick(); }
+        }
+        if (state.clockMs <= 0) registerStrike();
+      }
+
+      if (state.role === 'pilot' && now - state.lastSyncTs > 220) {
+        state.lastSyncTs = now;
+        sendSync({ type: 'state', snap: buildSnapshot() });
+      }
+    }
+
+    loopRaf = requestAnimationFrame(tickLoop);
+  }
+
+  // =========================================================================
+  // 10. MIKROFON (pl-PL)
+  // =========================================================================
+  let recognition = null;
+  function setupSpeech() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      $('micStatusText').textContent = 'Brak wsparcia w przeglądarce';
+      return null;
+    }
+    try {
+      const r = new SR();
+      r.lang = 'pl-PL';
+      r.continuous = false;
+      r.interimResults = false;
+      r.onresult = (ev) => {
+        let txt = ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript.trim() : '';
+        if (!txt) return;
+        if (state.voice.mode === 'wake') {
+          const wake = normPl(state.voice.wakeWord || 'odpowiadam');
+          const low = normPl(txt);
+          if (!low.includes(wake)) { showToast(`Ignoruję tło: „${txt}”`); return; }
+          txt = txt.replace(new RegExp(wake, 'i'), '').trim();
+        }
+        if (state.fin.active && state.fin.running) {
+          $('finInput').value = txt; submitFinAnswer(false);
+        } else if (state.fo.active && state.fo.phase === 'answer') {
+          $('foAnswerInput').value = txt; submitFoAnswer(false);
+        } else if (!state.fo.active && !state.fin.active) {
+          submitMainAnswer(txt);
+        }
+      };
+      r.onerror = () => { $('micStatusText').textContent = 'Błąd mikrofonu'; };
+      return r;
+    } catch (_) { return null; }
+  }
+
+  async function requestMic() {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        $('micStatusText').textContent = 'Brak dostępu do audio'; return;
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((t) => t.stop());
+      $('micStatusText').textContent = 'Status: zezwolono ✓';
+      showToast('🎙️ Mikrofon gotowy!', '#22d37b');
+    } catch (_) {
+      $('micStatusText').textContent = 'Odmowa dostępu';
+    }
+  }
+
+  async function testMicVolume() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AC();
+      const src = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      src.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      const start = performance.now();
+      const iv = setInterval(() => {
+        analyser.getByteFrequencyData(data);
+        const avg = data.reduce((a, b) => a + b, 0) / data.length;
+        $('micLevelBar').style.width = `${Math.min(100, avg * 1.8)}%`;
+        if (performance.now() - start > 4000) {
+          clearInterval(iv);
+          $('micLevelBar').style.width = '0%';
+          stream.getTracks().forEach((t) => t.stop());
+          ctx.close().catch(() => {});
+        }
+      }, 60);
+    } catch (_) { showToast('Nie można uruchomić testu mikrofonu', '#fb7185'); }
+  }
+
+  // =========================================================================
+  // 11. PODPIĘCIE ZDARZEŃ I START
+  // =========================================================================
+  function bindEvents() {
+    $('diagClose').addEventListener('click', () => $('diagBanner').classList.add('hidden'));
+
+    // Menu przyciski
+    $('btnMenuFullscreen').addEventListener('click', () => {
+      try {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.().catch(() => {});
+      } catch (_) {}
+    });
+    $('btnKidsQuick').addEventListener('click', () => {
+      state.category = 'kids';
+      renderCategoryChips();
+      updatePoolLabel();
+      showToast('👶 Ustawiono łatwy tryb dla dzieci (20 pytań + Finał)!', '#22d37b');
+    });
+
+    document.querySelectorAll('.mode-btn').forEach((b) => b.addEventListener('click', () => {
+      state.mode = b.dataset.mode;
+      document.querySelectorAll('.mode-btn').forEach((x) => x.classList.toggle('btn-active', x === b));
+    }));
+    document.querySelectorAll('.rt-btn').forEach((b) => b.addEventListener('click', () => {
+      state.readTimeSec = parseInt(b.dataset.val, 10);
+      document.querySelectorAll('.rt-btn').forEach((x) => x.classList.toggle('btn-active', x === b));
+    }));
+    document.querySelectorAll('.at-btn').forEach((b) => b.addEventListener('click', () => {
+      state.ansTimeSec = parseInt(b.dataset.val, 10);
+      document.querySelectorAll('.at-btn').forEach((x) => x.classList.toggle('btn-active', x === b));
+    }));
+    document.querySelectorAll('.orient-btn').forEach((b) => b.addEventListener('click', () => {
+      state.orient = b.dataset.orient;
+      document.body.classList.toggle('orient-portrait', state.orient === 'portrait');
+      document.querySelectorAll('.orient-btn').forEach((x) => x.classList.toggle('btn-active', x === b));
+    }));
+
+    $('btnTvLargeToggle').addEventListener('click', () => {
+      state.tvLarge = !state.tvLarge;
+      document.body.classList.toggle('tv-large', state.tvLarge);
+      $('btnTvLargeToggle').classList.toggle('btn-active', state.tvLarge);
+    });
+
+    const toggleSound = () => {
+      state.sound = !state.sound;
+      const lbl = state.sound ? '🔊 Dźwięk' : '🔇 Cisza';
+      const ico = state.sound ? '🔊' : '🔇';
+      $('btnSoundToggleMenu').textContent = lbl;
+      $('btnSoundToggleMenu').classList.toggle('btn-active', state.sound);
+      $('btnSoundToggleGame').textContent = ico;
+      $('btnFinSound').textContent = ico;
+    };
+    $('btnSoundToggleMenu').addEventListener('click', toggleSound);
+    $('btnSoundToggleGame').addEventListener('click', toggleSound);
+    $('btnFinSound').addEventListener('click', toggleSound);
+
+    $('chkAutoRevealFaceoff').addEventListener('change', (e) => { state.autoRevealFaceoff = e.target.checked; });
+    $('chkGoldenAnswer').addEventListener('change', (e) => { state.goldenEnabled = e.target.checked; });
+    $('chkAutoSfxTv').addEventListener('change', (e) => { state.autoSfxTv = e.target.checked; });
+    $('btnStartGame').addEventListener('click', startNewGame);
+
+    // Przyciski sterowania rundą główną
+    $('btnBackToMenu').addEventListener('click', () => {
+      state.fo.active = false;
+      state.fin.active = false;
+      state.fin.running = false;
+      state.clockPaused = true;
+      $('faceoffOverlay').classList.add('hidden');
+      showScreen('menu');
+      sendSync({ type: 'state', snap: buildSnapshot() });
+    });
+    $('btnStartFinaleNow').addEventListener('click', startFinale);
+    $('btnSubmitAnswer').addEventListener('click', () => submitMainAnswer());
+    $('answerInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submitMainAnswer();
+    });
+    $('btnPauseClock').addEventListener('click', () => {
+      state.clockPaused = !state.clockPaused;
+      $('btnPauseClock').textContent = state.clockPaused ? '▶ Wznów' : '⏸ Pauza';
+      updateMainClockUI();
+    });
+    $('btnForceStrike').addEventListener('click', registerStrike);
+
+    // Wskaźnik pisania wysyłany na TV (bez żadnych wpisywanych liter!)
+    let typingTimer = null;
+    $('answerInput').addEventListener('input', () => {
+      sendSync({ type: 'typing', active: $('answerInput').value.length > 0 });
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(() => sendSync({ type: 'typing', active: false }), 1600);
+    });
+    $('answerInput').addEventListener('blur', () => sendSync({ type: 'typing', active: false }));
+
+    // Soundboard (dźwięki + efekty wizualne + synchronizacja z oknem TV)
+    document.querySelectorAll('.sfx-btn').forEach((b) => b.addEventListener('click', () => {
+      const k = b.dataset.sfx;
+      if (k) triggerFx(k, true);
+    }));
+    $('btnTvUnlockAudio').addEventListener('click', () => {
+      getCtx();
+      playFxLocal('ding');
+      $('btnTvUnlockAudio').textContent = '🔊 Dźwięk TV aktywny';
+    });
+    $('btnTvFsFloat').addEventListener('click', () => {
+      try { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.().catch(() => {}); } catch (_) {}
+    });
+    $('btnSyncNow').addEventListener('click', () => {
+      sendSync({ type: 'state', snap: buildSnapshot() });
+      showToast('🔄 Stan wysłany na okno TV!', '#22d37b');
+    });
+    $('btnRevealAll').addEventListener('click', () => {
+      state.revealed = state.revealed.map(() => true);
+      renderBoard();
+      sendSync({ type: 'state', snap: buildSnapshot() });
+    });
+    $('btnNextRound').addEventListener('click', nextRoundOrEnd);
+    $('btnHintLetter').addEventListener('click', () => {
+      const idx = state.revealed.findIndex((r) => !r);
+      if (idx >= 0) showToast(`💡 Pierwsza litera #${idx + 1}: „${state.currentQ.a[idx].text[0].toUpperCase()}…”`, 'var(--gold)');
+    });
+    $('btnToken2x').addEventListener('click', () => {
+      if (!state.teams[state.activeTeam].token2x) return;
+      state.teams[state.activeTeam].token2x = false;
+      state.active2x = true;
+      renderGameHUD();
+      sendSync({ type: 'state', snap: buildSnapshot() });
+      showToast('2× Żeton aktywny na tę rundę!', 'var(--gold)');
+    });
+    $('btnManualAccept').addEventListener('click', () => {
+      const idx = state.revealed.findIndex((r) => !r);
+      if (idx >= 0) {
+        if (!state.stealMode && state.strikes > 0) state.strikes -= 1;
+        revealAnswerIndex(idx);
+      }
+    });
+    $('btnUndoSteal').addEventListener('click', () => {
+      const snap = state.stealUndoSnapshot;
+      if (!snap) return;
+      state.teams[snap.origTeam].score = Math.max(0, state.teams[snap.origTeam].score - snap.awardedPts);
+      state.activeTeam = snap.activeTeam;
+      state.stealMode = true;
+      state.stealUndoSnapshot = null;
+      $('btnUndoSteal').classList.add('hidden');
+      renderGameHUD();
+      sendSync({ type: 'state', snap: buildSnapshot() });
+      showToast('↩️ Cofnięto błąd w przejęciu — możecie uznać odpowiedź!');
+    });
+
+    // Beczka
+    $('btnBuzzerT1').addEventListener('click', () => handleBuzzerHit(0));
+    $('btnBuzzerT2').addEventListener('click', () => handleBuzzerHit(1));
+    $('btnFoSubmit').addEventListener('click', () => submitFoAnswer(false));
+    $('foAnswerInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitFoAnswer(false); });
+    $('btnFoMiss').addEventListener('click', () => submitFoAnswer(true));
+    $('btnFoPause').addEventListener('click', () => { state.clockPaused = !state.clockPaused; $('btnFoPause').textContent = state.clockPaused ? '▶ Wznów' : '⏸ Pauza'; });
+    $('btnFoSkip').addEventListener('click', () => beginMainRound(0));
+    $('btnFoRetryBuzzer').addEventListener('click', () => { state.fo.entries = []; startFoCountdown321(); });
+    $('btnFoGiveT1').addEventListener('click', () => beginMainRound(0));
+    $('btnFoGiveT2').addEventListener('click', () => beginMainRound(1));
+    $('btnFoToggleBoard').addEventListener('click', () => {
+      state.fo.showAllMini = !state.fo.showAllMini;
+      renderFoMiniBoard();
+      sendSync({ type: 'state', snap: buildSnapshot() });
+    });
+    $('btnFoPlay').addEventListener('click', () => beginMainRound(state.fo.winnerTeam));
+    $('btnFoPass').addEventListener('click', () => beginMainRound(state.fo.winnerTeam === 0 ? 1 : 0));
+
+    // Klawiatura dla buzzerów
+    document.addEventListener('keydown', (e) => {
+      if (!state.fo.active) return;
+      const k = e.key.toLowerCase();
+      if (state.fo.phase === 'read' || state.fo.phase === 'countdown' || state.fo.phase === 'buzzer') {
+        if (k === 'q' || k === '1') handleBuzzerHit(0);
+        else if (k === 'p' || k === '2') handleBuzzerHit(1);
+      }
+    });
+
+    // Finał
+    $('btnFinBackMenu').addEventListener('click', () => {
+      state.fin.active = false;
+      state.fin.running = false;
+      showScreen('menu');
+      sendSync({ type: 'state', snap: buildSnapshot() });
+    });
+    $('btnFinStartP1').addEventListener('click', () => startFinPlayer(1));
+    $('btnFinStartP2').addEventListener('click', () => startFinPlayer(2));
+    $('btnFinSubmit').addEventListener('click', () => submitFinAnswer(false));
+    $('finInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitFinAnswer(false); });
+    $('btnFinPass').addEventListener('click', () => submitFinAnswer(true));
+    $('btnFinNewGame').addEventListener('click', () => {
+      state.fin.active = false;
+      showScreen('menu');
+      sendSync({ type: 'state', snap: buildSnapshot() });
+    });
+    $('btnFinToggleTop23').addEventListener('click', () => {
+      state.fin.showTop23 = !state.fin.showTop23;
+      renderFinaleTable();
+      sendSync({ type: 'state', snap: buildSnapshot() });
+    });
+
+    // Modal TV
+    const openTv = () => { $('tvModal').classList.remove('hidden'); sendSync({ type: 'ping' }); };
+    $('btnOpenTvModalMenu').addEventListener('click', openTv);
+    $('btnOpenTvModalGame').addEventListener('click', openTv);
+    $('btnFinTvModal').addEventListener('click', openTv);
+    $('btnCloseTvModal').addEventListener('click', () => $('tvModal').classList.add('hidden'));
+    $('btnQuickBackSingle').addEventListener('click', () => { applyRole('single'); showToast('Normalny 1 ekran'); });
+    $('btnTvMode1Activate').addEventListener('click', () => {
+      state.orient = 'landscape';
+      state.tvLarge = true;
+      document.body.classList.remove('orient-portrait');
+      document.body.classList.add('tv-large');
+      try { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); } catch (_) {}
+      $('tvModal').classList.add('hidden');
+      showToast('📺 Widok TV (poziomy + pełny ekran) aktywny!', 'var(--gold)');
+    });
+    $('btnOpenTvWindow').addEventListener('click', () => {
+      try {
+        const base = window.location.href.split('?')[0].split('#')[0];
+        const w = window.open(base + '?role=tv#tv', 'familiada_tv_win', 'width=1280,height=720');
+        if (!w) {
+          $('tvPopupHint').classList.remove('hidden');
+        } else {
+          tvWinRef = w;
+          $('tvPopupHint').classList.add('hidden');
+          setTimeout(() => { sendSync({ type: 'ping' }); sendSync({ type: 'state', snap: buildSnapshot() }); }, 600);
+        }
+      } catch (_) { $('tvPopupHint').classList.remove('hidden'); }
+    });
+    $('btnSwitchPilotHere').addEventListener('click', () => {
+      applyRole('pilot');
+      $('tvModal').classList.add('hidden');
+      sendSync({ type: 'state', snap: buildSnapshot() });
+      showToast('🎮 Tryb Pilota aktywny', 'var(--gold)');
+    });
+
+    // Modal mikrofonu
+    $('btnOpenVoiceModalMenu').addEventListener('click', () => $('voiceModal').classList.remove('hidden'));
+    $('btnOpenVoiceModalGame').addEventListener('click', () => $('voiceModal').classList.remove('hidden'));
+    $('btnCloseVoiceModal').addEventListener('click', () => $('voiceModal').classList.add('hidden'));
+    $('btnReqMic').addEventListener('click', requestMic);
+    $('btnTestMic').addEventListener('click', testMicVolume);
+    document.querySelectorAll('.vmode-btn').forEach((b) => b.addEventListener('click', () => {
+      state.voice.mode = b.dataset.vmode;
+      document.querySelectorAll('.vmode-btn').forEach((x) => x.classList.toggle('btn-active', x === b));
+    }));
+    $('wakeWordInput').addEventListener('input', (e) => { state.voice.wakeWord = e.target.value; });
+    $('chkAutoStrikeVoice').addEventListener('change', (e) => { state.voice.autoStrike = e.target.checked; });
+    $('btnMicPtt').addEventListener('click', () => {
+      if (!recognition) recognition = setupSpeech();
+      if (recognition) { try { recognition.start(); showToast('🎙️ Słucham…'); } catch (_) {} }
+    });
+
+    // Modal własnych pytań
+    $('btnOpenCustomModal').addEventListener('click', () => { renderCustomQList(); $('customModal').classList.remove('hidden'); });
+    $('btnCloseCustomModal').addEventListener('click', () => $('customModal').classList.add('hidden'));
+    $('btnSaveCustomQ').addEventListener('click', () => {
+      const q = $('cqQuestion').value.trim();
+      const lines = $('cqAnswers').value.split('\n').map((s) => s.trim()).filter(Boolean);
+      if (!q || lines.length < 2) { showToast('Wpisz pytanie i co najmniej 2 odpowiedzi!', '#fb7185'); return; }
+      const answers = lines.map((l) => {
+        const parts = l.split('|');
+        return { text: parts[0].trim(), pts: parseInt(parts[1], 10) || 10, syn: [] };
+      }).sort((a, b) => b.pts - a.pts);
+      const arr = getCustomQuestions();
+      arr.push({ id: 'cq_' + Date.now(), cat: 'home', q, a: answers });
+      safeSet('familiada_custom_q_v1', arr);
+      $('cqQuestion').value = ''; $('cqAnswers').value = '';
+      renderCustomQList(); renderCategoryChips(); updatePoolLabel();
+      showToast('✓ Zapisano własne pytanie!', '#22d37b');
+    });
+    $('btnClearCustomQ').addEventListener('click', () => {
+      safeSet('familiada_custom_q_v1', []);
+      renderCustomQList(); renderCategoryChips(); updatePoolLabel();
+      showToast('Usunięto własne pytania');
+    });
+  }
+
+  function init() {
+    auditQuestionBank();
+    renderPalettes();
+    applyTeamColors();
+    renderCategoryChips();
+    updatePoolLabel();
+    renderCustomQList();
+    bindEvents();
+    if (window.location.hash === '#tv' || window.location.search.includes('role=tv')) applyRole('tv');
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
